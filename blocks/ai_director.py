@@ -1371,6 +1371,7 @@ otherwise. It never changes the form of the answer, the ids or the numbers. Neve
 def _tell_story(provider, settings, index, speech, workspace, cfg, channel_dna, minutes, episodes):
     """(raw plan, story report, {"model", "wanted"}) from blocks/story_planner.py. The notes and the
     last checks are easy and go to the everyday model; building the story goes to the stronger one."""
+    from providers import get_vision_provider
     wanted = settings.get("ai", {}).get("gemini_story_model") or STORY_MODEL
     info = {"model": wanted, "wanted": wanted}
 
@@ -1387,12 +1388,13 @@ def _tell_story(provider, settings, index, speech, workspace, cfg, channel_dna, 
         return data
 
     language = "Turkish" if settings.get("general", {}).get("language") == "tr" else "English"
+    eyes = lambda: get_vision_provider(settings, provider)
     raw, report = story_planner.plan(
         index, speech, ask, workspace, language=language,
         length_text=f"about {minutes[0]}-{minutes[1]} minutes for {'all episodes together' if episodes else 'the episode'}.",
         episodes_text=f"1 to {episodes[1]} episodes, only as many as the material carries." if episodes else "exactly one episode.",
         channel=channel_dna, skip_flags=SKIP_FLAGS, min_minutes=minutes[0],
-        look=lambda cids: visual_notes.look(provider, index, cids, workspace, language))
+        look=lambda cids: visual_notes.look(eyes, index, cids, workspace, language))
     return raw, report, info
 
 

@@ -198,7 +198,7 @@
   .pill.active { background: var(--grad); border-color: transparent; color: #fff; }
   .pill.active small { color: rgba(255,255,255,.8); }
   .meta { font-size: 0.75rem; color: var(--muted); margin-top: 12px; }
-  #toasts { position: fixed; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 50; align-items: flex-end; pointer-events: none; }
+  #toasts { position: fixed; right: 24px; bottom: 24px; display: flex; flex-direction: column; gap: 10px; z-index: 70; align-items: flex-end; pointer-events: none; }
   .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; max-width: 380px; background: #2a1620; border: 1px solid var(--err); color: var(--ink); padding: 12px 16px; border-radius: 12px; font-size: 0.875rem; box-shadow: 0 14px 36px rgba(0,0,0,.55); animation: tin .22s ease-out; }
   .toast.good { background: #1d1620; border-color: var(--coral); }
   .toast.info { background: #1d1620; border-color: var(--line); }
@@ -906,6 +906,17 @@ const L = {
   mv_nosc: ["Şu an oynayan sahne bulunamadı", "No current scene found"],
   q_draft: ["Draft modu", "Draft mode"], q_master: ["Ses mastering", "Audio mastering"],
   q_mds: ["Konuşmada müzik", "Music during speech"], q_msrc: ["Müzik kaynağı", "Music source"],
+  vi_lbl: ["Görüntülere kim baksın", "Who looks at the footage"],
+  vi_gemini: ["Gemini", "Gemini"],
+  vi_local: ["Bu bilgisayar (yerel AI)", "This computer (local AI)"],
+  vi_note: ["Yerel AI: konuşmalı videolarda görüntü Gemini'ye gitmez, kotadan yemez. Daha yavaştır, bilgisayar ısınır. Kurguyu ve kapağı yine Gemini yapar; müzik videosunda görüntülere de o bakar. Yerel AI plaka ve çocuk uyarılarını kaçırabilir, yayınlamadan önce kendin bak.",
+    "Local AI: for talking videos no footage goes to Gemini and no quota is used. It is slower and the computer gets warm. Gemini still makes the edit and the thumbnail, and looks at the footage of music videos. The local AI can miss number plates and children: check before you publish."],
+  vi_check: ["Yerel AI kontrol ediliyor…", "Checking the local AI…"],
+  vi_ready: ["Yerel AI hazır, yeni kliplere bu bilgisayar bakacak.", "The local AI is ready, this computer looks at new clips."],
+  vi_gem_ok: ["Yeni kliplere Gemini bakacak.", "Gemini looks at new clips."],
+  vi_no_ollama: ["Yerel AI bu bilgisayarda kurulu değil. ollama.com'dan Ollama'yı kur, sonra Terminal'e yaz: ollama pull {0}", "The local AI is not installed. Get Ollama from ollama.com, then type in a terminal: ollama pull {0}"],
+  vi_no_model: ["Ollama var, modeli eksik (3,3 GB). Terminal'e yaz: ollama pull {0}", "Ollama is there, its model is missing (3.3 GB). Type in a terminal: ollama pull {0}"],
+  vi_fail: ["Yerel AI kontrol edilemedi: ", "Could not check the local AI: "],
   set_fail: ["Ayar kaydedilemedi: ", "Could not save setting: "],
   progress_h: ["İlerleme", "Progress"],
   st_idle: ["Hazır", "Ready"], st_running: ["Çalışıyor", "Running"], st_done: ["Tamamlandı", "Done"], st_error: ["Hata", "Error"],
@@ -1296,7 +1307,17 @@ const QUICK = [
   { path: "visuals.lira_rates", label: "q_rates", type: "text", ph: "baht 1,3 dolar 42", note: "q_rates_n", empty: true, wide: true },
   { path: "publish_kit.thumbnail_mode", label: "tm_lbl", type: "choice", def: "ai_design", note: "tm_note",
     options: [["ai_design", "tm_ai"], ["local_styled", "tm_local"], ["raw", "tm_raw"]] },
+  { path: "ai.vision", label: "vi_lbl", type: "choice", def: "gemini", note: "vi_note", options: [["gemini", "vi_gemini"], ["local", "vi_local"]] },
 ];
+// the choice is saved either way; what is still missing on this computer is said at once
+async function checkLocalAI() {
+  toast(t("vi_check"), "info");
+  try {
+    const r = await api("/api/local-ai-status");
+    if (r.state === "ready") toast(t("vi_ready"), true);
+    else toast(t(r.state === "no_model" ? "vi_no_model" : "vi_no_ollama", r.model), false, { ms: 20000 });
+  } catch (e) { toast(t("vi_fail") + ((e && e.message) || e), false, { ms: 10000 }); }
+}
 let thumbMode = "ai_design";
 let musicSource = "local";
 function updateMusicKeyBox() { $("mkeybox").style.display = (musicSource === "api" || musicSource === "hybrid") ? "" : "none"; }
@@ -1337,6 +1358,7 @@ async function loadSettings() {
         if (q.path === "publish_kit.thumbnail_mode") { thumbMode = v; dsgMode = null; if (pubTab === "kit") renderKit(); }
         const sv = $("saved"); sv.classList.add("on"); setTimeout(() => sv.classList.remove("on"), 1200);
         if (q.type === "text") val = v;
+        if (q.path === "ai.vision") { if (v === "local") checkLocalAI(); else toast(t("vi_gem_ok"), true); }
         if (q.path === "visuals.lira_rates") toast(t(v ? "q_rates_ok" : "q_rates_off"), true);
       } catch (e) { toast(t("set_fail") + e.message); loadSettings(); }
     });
@@ -1530,6 +1552,8 @@ const RUN_TR = [
   [/(\d+) video\(s\) in an unsupported format: (.*?)(?= · |$)/, "$1 videonun biçimi desteklenmiyor, taslağa girmedi: $2. MP4'e çevirip klasöre koy"],
   [/only the first part of (\d+) file\(s\) is readable: (.*?)(?= · |$)/, "$1 dosya yarım kalmış, yalnız okunabilen kısmı kullanıldı: $2. Tamamı için karttan yeniden kopyala"],
   [/could not read (\d+) file\(s\): (.*?)(?= · |$)/, "$1 dosya okunamadı, taslağa girmedi: $2. Dosya yarım kopyalanmış olabilir; karttan yeniden kopyala"],
+  [/(\d+) video\(s\) could not be looked at closely, .*? tries again/, "$1 videoya yakından bakılamadı, hikâye onları tek cümleyle biliyor. Taslağı yeniden çalıştırınca bir daha denenir"],
+  [/the AI on this computer could not start, (\d+) video\(s\) have no tags; .*? tries again/, "Yerel AI açılamadı, $1 video etiketsiz kaldı. Ayarlar'da \"Görüntülere kim baksın\" seçimine bak; taslağı yeniden çalıştırınca bir daha denenir"],
   [/no speech text for (\d+) file\(s\): (.*?)(?= · |$)/, "$1 dosyanın konuşması yazıya dökülemedi: $2. Taslağı yeniden çalıştırınca bir daha denenir"],
   [/the cut is (\d+) min, you chose (\d+)-(\d+) min\. To shorten it, remove scenes or choose a shorter length/, "Kurgu $1 dakika oldu, $2-$3 dakika seçmiştin. Kısaltmak için sahne çıkar ya da daha kısa bir süre seç"],
   [/the cut is (\d+) min, you chose (\d+)-(\d+) min\. About (\d+) min of usable speech was found in the footage/, "Kurgu $1 dakika oldu, $2-$3 dakika seçmiştin. Çekimlerde yaklaşık $4 dakika kullanılabilir konuşma var"],

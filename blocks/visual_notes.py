@@ -46,7 +46,7 @@ def _save(path, notes):
 
 
 def look(provider, index, cids, workspace, language="English"):
-    """{clip id: [{"t", "seen", "quality"}]}. A clip that was looked at before costs nothing. Never
+    """provider: the AI, or a function that returns it. {clip id: [{"t", "seen", "quality"}]}. A clip that was looked at before costs nothing. Never
     raises: what could not be looked at is missing, and the log says so."""
     from blocks.media_tagger import _frames
     path = Path(workspace) / NOTES_FILE
@@ -54,6 +54,13 @@ def look(provider, index, cids, workspace, language="English"):
     key = lambda cid: f"{cid}|{index['clips'][cid].get('sig', '')}"
     todo = [cid for cid in cids if key(cid) not in notes and index["clips"][cid].get("proxy_path")]
     batch, failed = [], []
+    if todo and callable(provider):   # made only when there is something to look at
+        try:
+            provider = provider()
+        except Exception as e:
+            print(f"[visual_notes] nobody to look at the clips: {e}")
+            failed, todo = todo, []
+    per_call = getattr(provider, "frames_per_call", FRAMES_PER_CALL)
 
     def ask(n_done):
         shots, parts = [jpg for _, fr in batch for _, jpg in fr], []
@@ -61,7 +68,10 @@ def look(provider, index, cids, workspace, language="English"):
             parts += [f"Frame {n}:", jpg]
         print(f"[visual_notes] ({n_done}/{len(todo)}) looking at {len(shots)} moments of {len(batch)} clip(s)")
         try:
-            data, _ = provider.ask_json([*parts, PROMPT.format(count=len(shots), language=language)], SCHEMA, low_res=True)
+            if hasattr(provider, "ask_frames"):   # the local model: few frames at a time, and its English is better
+                data = provider.ask_frames(shots, lambda n: PROMPT.format(count=n, language="English"), SCHEMA)
+            else:
+                data, _ = provider.ask_json([*parts, PROMPT.format(count=len(shots), language=language)], SCHEMA, low_res=True)
             said = {f.get("n"): f for f in data.get("frames") or [] if isinstance(f, dict)}
             if len(said) < len(shots) / 2:
                 raise RuntimeError("too few moments in the answer")
@@ -88,7 +98,7 @@ def look(provider, index, cids, workspace, language="English"):
         frames = _frames(c["proxy_path"], c.get("duration") or 0, EVERY_S, FRAMES_PER_CLIP)
         if not frames:
             continue
-        if batch and sum(len(f) for _, f in batch) + len(frames) > FRAMES_PER_CALL:
+        if batch and sum(len(f) for _, f in batch) + len(frames) > per_call:
             ask(i - 1)
         batch.append((cid, frames))
     if batch:

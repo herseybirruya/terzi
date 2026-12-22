@@ -289,6 +289,14 @@ New mode? Add a JSON file in `modes/` with a `pipeline` list and it appears as a
 - **Faster edits:** a draft renders only the scenes you changed.
 - **Native folder picker:** click **📁 Browse** (`📁 Seç` in Turkish) to choose your footage folder with the system dialog instead of typing a path.
 - **Multiple Gemini keys:** set `GEMINI_API_KEYS` in `.env` as comma-separated backup keys. On a 429 (quota) error Terzi switches to the next key automatically.
+- **Local AI for the footage (optional):** in Settings, **Who looks at the footage: This computer** tags the clips and
+  notes what is seen when with a model on your own computer, through [Ollama](https://ollama.com). Set it up once:
+  install Ollama, then `ollama pull qwen3-vl:4b-instruct` (3.3 GB). Terzi starts Ollama itself when it needs it.
+  About 5 seconds for 4 moments on a MacBook Air M4 with 16 GB; close other heavy programs, it needs about 4 GB of memory.
+  It judges beauty less well than Gemini, writes its notes in English and **can miss number plates and children's
+  faces, so check those yourself before you publish**. Gemini still plans the edit, and still looks at
+  the footage for music videos and thumbnails. If the local AI cannot start, the clips stay untagged and Terzi says so;
+  they are not sent to Gemini instead.
 - **Incremental saving & resume:** tagging results are saved after every clip. If the quota runs out, processed clips are kept and the next run continues where it stopped.
 - **Run summary:** shows processed clip count, size (GB) and total raw duration.
 - **Clean downloads:** **⬇️ Download** saves the final video named after your folder.

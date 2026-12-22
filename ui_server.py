@@ -203,7 +203,7 @@ class RunState:
             m = re.match(r"\[media_tagger\] RESUME: (.+)$", line)
             if m:
                 self.notice = m.group(1).strip()
-            m = re.match(r"\[(?:proxy_maker|transcriber|beat_detector|ai_director)\] NOTICE: (.+)$", line)
+            m = re.match(r"\[(?:proxy_maker|media_tagger|transcriber|beat_detector|ai_director)\] NOTICE: (.+)$", line)
             if m:
                 self.unread = " · ".join(filter(None, (self.unread, m.group(1).strip())))
             m = re.match(r"\[renderer\] ((?:WARNING: rendered without|FAILED): .+)$", line)
@@ -1758,6 +1758,14 @@ def _key_info(var):
 def api_key_status():
     g = _key_info(KEY_VARS["gemini"])
     return {**g, "music": _key_info(KEY_VARS["music"])}
+
+
+@app.get("/api/local-ai-status")
+def local_ai_status():
+    """{"state": "ready" | "no_ollama" | "no_model"}: can this computer look at the pictures itself?"""
+    from providers.local_provider import DEFAULT_MODEL, status
+    model = (_read_or(SETTINGS_FILE, {}).get("ai") or {}).get("local_vision_model") or DEFAULT_MODEL
+    return {"state": status(model), "model": model}
 
 
 @app.post("/api/save-api-key")

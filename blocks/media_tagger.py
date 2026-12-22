@@ -61,6 +61,12 @@ def _frames(proxy, duration, every=FRAME_EVERY_S, limit=MAX_FRAMES):
 
 def _analyze(provider, clip, max_tags):
     duration = clip.get("duration") or 0
+    if getattr(provider, "from_frames", False):   # the local model sees pictures only
+        every = min(FRAME_EVERY_S, max(duration, 1) / 4)
+        frames = _frames(clip["proxy_path"], duration, every, provider.max_frames)
+        if not frames:
+            raise RuntimeError("no frame could be read")
+        return provider.analyze_frames(frames, max_tags=max_tags)
     if duration > LONG_CLIP_S and hasattr(provider, "analyze_frames"):
         frames = _frames(clip["proxy_path"], duration)
         if frames:
@@ -85,11 +91,14 @@ def run(settings, mode, input_dir, workspace, index):
     if not todo:
         return index
 
-    from providers import get_provider  # lazy: no API client unless there is work
+    from providers import get_vision_provider  # lazy: no API client unless there is work
     try:
-        provider = get_provider(settings)
+        provider = get_vision_provider(settings)
     except Exception as e:   # no key yet: the director still has its fallback edit
         print(f"[media_tagger] AI tagging skipped: {e}")
+        if settings.get("ai", {}).get("vision") == "local":
+            print(f"[media_tagger] NOTICE: the AI on this computer could not start, {len(todo)} video(s) have no tags; "
+                  f"the next draft tries again")
         return index
 
     for n, (cid, clip) in enumerate(todo, 1):

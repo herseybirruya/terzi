@@ -11,3 +11,14 @@ def get_provider(settings, name=None):
         return GeminiProvider(ai.get("gemini_model", DEFAULT_MODEL),
                               ai.get("gemini_fallback_models"))
     raise ValueError(f"unknown AI provider: {name}")
+
+
+def get_vision_provider(settings, main=None):
+    """Who tags the clips and notes what is seen when: the main provider (`main` if it is already
+    there), or a model on this computer (settings ai.vision = "local"). When the local one is missing
+    this raises: footage kept on the computer is never sent out instead."""
+    ai = settings.get("ai", {})
+    if ai.get("vision") == "local":
+        from .local_provider import DEFAULT_MODEL, LocalVision
+        return LocalVision(ai.get("local_vision_model") or DEFAULT_MODEL)
+    return main or get_provider(settings)

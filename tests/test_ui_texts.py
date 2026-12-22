@@ -113,7 +113,9 @@ def test_what_the_run_says_is_turkish_on_the_turkish_page():
     said = ["the cut is 164 min, you chose 45-70 min. To shorten it, remove scenes or choose a shorter length",
             "the cut is 17 min, you chose 45-70 min. About 18 min of usable speech was found in the footage",
             "the cut is 17 min, you chose 45-70 min. There was not enough usable footage",
-            "The AI did not answer, the edit you have is kept: AI edit plan failed: m: 503 UNAVAILABLE"]
+            "The AI did not answer, the edit you have is kept: AI edit plan failed: m: 503 UNAVAILABLE",
+            "2 video(s) could not be looked at closely, the story knows them only by one sentence; the next draft tries again",
+            "the AI on this computer could not start, 3 video(s) have no tags; the next draft tries again"]
     js = (TABLE + "\nlet LANG = 'tr';\n" + func("t") + "\n" + func("awReasonKey") + "\n" + func("RUN_TR") + "\n"
           + func("sayRun") + f"\nconsole.log(JSON.stringify({json.dumps(said)}.map(sayRun)))")
     for tr in run_js(js):
