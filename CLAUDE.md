@@ -1,4 +1,4 @@
-# CatCut
+# Terzi
 
 Local-first AI video studio: FastAPI server, one-file HTML UI, FFmpeg, Gemini.
 Project rules and architecture: @AGENTS.md

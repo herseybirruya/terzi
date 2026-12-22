@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CatCut launcher (macOS / Windows / Linux).
+"""Terzi launcher (macOS / Windows / Linux).
 
     python start.py              # http://127.0.0.1:8000 (or the next free port up to 8010)
     python start.py --port 8080  # preferred port (still falls back to the next free one)
@@ -35,7 +35,7 @@ FFMPEG_FULL = (Path("/opt/homebrew/opt/ffmpeg-full/bin"), Path("/usr/local/opt/f
 
 def port_free(port, host=HOST):
     """True if nothing listens on host:port. Bind test; SO_REUSEADDR only where it does not hide
-    a listener. Without it a Mac calls the port busy for a while after CatCut was closed, and the
+    a listener. Without it a Mac calls the port busy for a while after Terzi was closed, and the
     browser keeps the remembered choices per port."""
     if POSIX:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -60,7 +60,7 @@ def pick_port(start):
 
 
 def running_copy(first, span=PORT_SPAN):
-    """URL of a CatCut server that already serves THIS folder, or None. A second server on
+    """URL of a Terzi server that already serves THIS folder, or None. A second server on
     the same workspace would race the first one on media_index.json and the proxy files."""
     for port in range(first, first + span + 1):
         if port_free(port):
@@ -140,7 +140,7 @@ def preflight_ffmpeg():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Start the CatCut UI")
+    ap = argparse.ArgumentParser(description="Start the Terzi UI")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT, help="preferred port (default 8000)")
     ap.add_argument("--no-browser", action="store_true", help="don't open a browser tab")
     args = ap.parse_args()
@@ -161,7 +161,7 @@ def main():
                 os.execv(cmd[0], cmd)
             sys.exit(subprocess.call(cmd))  # Windows: Ctrl+C reaches the whole console
         if old:
-            sys.exit(f"CatCut needs Python 3.10+, this is {sys.version.split()[0]}.")
+            sys.exit(f"Terzi needs Python 3.10+, this is {sys.version.split()[0]}.")
         sys.exit("[start] missing dependencies. Install them with:\n"
                  "    python -m pip install -r requirements.txt")
 
@@ -169,7 +169,7 @@ def main():
 
     url = running_copy(args.port)
     if url:
-        print(f"[start] CatCut is already running at {url} - using it instead of starting a "
+        print(f"[start] Terzi is already running at {url} - using it instead of starting a "
               "second copy on the same workspace")
         if not args.no_browser:
             webbrowser.open(url)
@@ -185,7 +185,7 @@ def main():
     os.chdir(ROOT)  # ui_server and the blocks use project-relative paths
     sys.path.insert(0, str(ROOT))
     url = f"http://{HOST}:{port}"
-    print(f"[start] CatCut is starting at {url}  (Ctrl+C to stop)")
+    print(f"[start] Terzi is starting at {url}  (Ctrl+C to stop)")
     if not args.no_browser:
         threading.Thread(target=open_when_ready, args=(url, port), daemon=True).start()
     uvicorn.run("ui_server:app", host=HOST, port=port, log_level="info")

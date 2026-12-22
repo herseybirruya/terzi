@@ -1,4 +1,4 @@
-# CatCut (Local AI Video Studio) - Python 3.10+
+# Terzi (Local AI Video Studio) - Python 3.10+
 # FFmpeg is a separate system install (see README.md).
 fastapi>=0.110
 uvicorn>=0.29

@@ -42,7 +42,7 @@ def test_finds_a_server_already_serving_this_folder(fake_server):
     assert start.running_copy(port, span=0) == f"http://{start.HOST}:{port}"
 
 
-def test_ignores_another_app_or_another_catcut_folder(fake_server):
+def test_ignores_another_app_or_another_terzi_folder(fake_server):
     port, state = fake_server
     state["root"] = str(start.ROOT.parent / "another-copy")
     assert start.running_copy(port, span=0) is None

@@ -12,7 +12,7 @@
     3. Keep it short and concrete (roughly 15-30 bullets). Every line is sent to the AI with
        each draft request, so shorter = cheaper and more focused.
 
-  Until you create `channel_dna.md`, CatCut uses THIS file as sensible defaults.
+  Until you create `channel_dna.md`, Terzi uses THIS file as sensible defaults.
   Text inside these comment markers is stripped before anything is sent to the AI.
   The file path can be changed in settings.json -> ai_director -> channel_dna_path.
 -->

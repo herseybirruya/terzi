@@ -1,6 +1,6 @@
 # Filming and splitting guide
 
-CatCut reads the talks first, builds the story from them, and adds the pictures afterwards. The tidier the folder, the
+Terzi reads the talks first, builds the story from them, and adds the pictures afterwards. The tidier the folder, the
 tidier the story.
 
 ## 1. Before you split: the one-sentence rule
@@ -22,7 +22,7 @@ belongs to another video. If you cannot find the sentence, the folder holds more
 | 15-25 min | 30-45 min | Medium |
 | 30-45 min | 60-80 min | Long Vlog |
 
-These numbers are a starting point. With little talking the video comes out short; CatCut adds no filler.
+These numbers are a starting point. With little talking the video comes out short; Terzi adds no filler.
 
 Put in the folder:
 - 1-3 main talks
@@ -34,21 +34,21 @@ Keep out of the folder:
 - a take where you tell the same thing a second time
 - a camera left running in a pocket, test shots
 
-Split **before** the draft and do not delete the originals. If you move a shot CatCut has already processed, it takes
+Split **before** the draft and do not delete the originals. If you move a shot Terzi has already processed, it takes
 it for a new one and processes it again.
 
-Name the folder after the place or the topic ("Koh Phangan"). CatCut learns from this name where you are. The free AI
+Name the folder after the place or the topic ("Koh Phangan"). Terzi learns from this name where you are. The free AI
 edits noticeably better from a folder with one topic.
 
 ## 3. File names
 
-Keep the dated name the camera gave and add what it is at the end: `DJI_20260929101559_breakfast.MP4`. CatCut learns
+Keep the dated name the camera gave and add what it is at the end: `DJI_20260929101559_breakfast.MP4`. Terzi learns
 the filming order from that date.
 
 ## 4. While filming
 
 - **Open:** "Hi, we are in ... right now, today we'll tell you about ..." Two sentences are enough.
-  Without a greeting CatCut cannot make one up, and the video starts in the middle of a topic. If you forgot, film a
+  Without a greeting Terzi cannot make one up, and the video starts in the middle of a topic. If you forgot, film a
   10-second opening afterwards and put it in the folder.
 - **Say it when you change topic:** "Now, getting around." Pause for a second, then talk. The cut lands there.
 - **Close each topic:** "So: rent a scooter, taxis are expensive."
@@ -65,7 +65,7 @@ the filming order from that date.
 - One wide view per place is enough; it goes between the general chat.
 - Not every sentence needs a picture over it. Your faces are good pictures too.
 - **A shot you want used whole:** if it is a cinematic shot that needs no cutting, like a walk to the beach, add
-  `useall` to the end of its file name: `DJI_20260929101559_beach_useall.MP4`. CatCut does not cut it up: it plays it
+  `useall` to the end of its file name: `DJI_20260929101559_beach_useall.MP4`. Terzi does not cut it up: it plays it
   once, from start to end with music, at the nearest topic change. Writing it in a shortcut's name is enough. A long
   video named this way makes the draft that much longer.
 

@@ -1,8 +1,8 @@
-# CatCut — Local AI Video Studio
+# Terzi — Local AI Video Studio
 
 **Drop a folder of clips, pick a mode, click Go — get a complete first draft.**
 
-CatCut is a local-first AI video editor for vloggers and travel creators. It turns a folder of
+Terzi (Turkish for "tailor") is a local-first AI video editor for vloggers and travel creators. It turns a folder of
 raw footage into a finished draft with a cold open, clean dialogue, B-roll cut to the beat,
 music and loudness-matched audio. You then polish it with simple scene cards instead of a
 complicated multi-track timeline.
@@ -29,7 +29,7 @@ complicated multi-track timeline.
 | **Free Gemini API key** | Get one at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
 
 macOS on Apple Silicon gets hardware-accelerated encoding (VideoToolbox) and fast local
-transcription (`mlx-whisper`). On Windows and Linux, CatCut automatically falls back to the
+transcription (`mlx-whisper`). On Windows and Linux, Terzi automatically falls back to the
 standard `libx264` encoder, and transcription falls back to `faster-whisper`. Without an NVIDIA
 graphics card and its CUDA libraries, `faster-whisper` runs on the processor, which is slower.
 
@@ -67,7 +67,7 @@ python -m pip install -r requirements.txt
 
 It takes a few minutes. If the last line says `Successfully installed ...`, it worked.
 
-**2. Start CatCut** (every time)
+**2. Start Terzi** (every time)
 
 ```bash
 python3 start.py
@@ -75,10 +75,10 @@ python3 start.py
 
 (On Windows: `py start.py`. It finds the `.venv` by itself, no need to activate it again.)
 
-On a Mac you can double-click `CatCut.command` in Finder instead. If macOS refuses to open it the
+On a Mac you can double-click `Terzi.command` in Finder instead. If macOS refuses to open it the
 first time, choose **Open Anyway** in System Settings → Privacy & Security. Use Chrome, or Safari 16.4 or newer.
 
-Your browser opens the studio at `http://127.0.0.1:8000`. If port 8000 is already in use, CatCut
+Your browser opens the studio at `http://127.0.0.1:8000`. If port 8000 is already in use, Terzi
 picks the next free port (8001–8010) and tells you which one. Options:
 `python start.py --port 9000` or `python start.py --no-browser`.
 
@@ -93,25 +93,25 @@ Paste your Gemini key in **⚙️ Settings** (see below), choose your footage fo
 
 ## Before you start: one folder = one video
 
-CatCut does **not** sort your footage into topics. It makes one video out of everything in the folder you
+Terzi does **not** sort your footage into topics. It makes one video out of everything in the folder you
 choose, so the folder decides how good the story is. The free AI model does clearly better with one topic per folder.
 
 - **Split by topic** ("Island guide", "Breakfast at 7-Eleven"), or by day if there is no clear topic.
-- **Name the folder after the place or topic.** CatCut reads the name to know where you were filming.
+- **Name the folder after the place or topic.** Terzi reads the name to know where you were filming.
 - **Name files too, if you can,** and keep the date: `DJI_20260929123427_zen_beach.MP4`. The AI then knows which beach it
   is and shows it when you talk about it. Do it before the first draft: a renamed file counts as new.
 - **Split before the first draft.** A clip that is moved later counts as new and is processed again.
-- **To keep your originals where they are, use symbolic links, not Finder aliases** (CatCut follows links, skips
+- **To keep your originals where they are, use symbolic links, not Finder aliases** (Terzi follows links, skips
   aliases, and does not process a linked clip twice). macOS / Linux:
   `ln -s "/full/path/clip.MP4" "/full/path/My topic/"`
-- **Say hello and goodbye on camera.** CatCut cannot invent an opening that was not filmed.
-- **Avoid loud music while you talk.** CatCut cannot remove music from a recording, and it can bring a copyright
+- **Say hello and goodbye on camera.** Terzi cannot invent an opening that was not filmed.
+- **Avoid loud music while you talk.** Terzi cannot remove music from a recording, and it can bring a copyright
   claim. Free tools such as [Demucs](https://github.com/adefossez/demucs) can take music out from behind a voice, but a
   song with a *singer* often stays audible, because the singer is a voice too. A quiet place is the only sure way.
 
 More on filming and splitting: [docs/shooting-guide.md](docs/shooting-guide.md).
 
-## What CatCut is for (and what it is not)
+## What Terzi is for (and what it is not)
 
 **It is made for talking videos: vlogs, guides, travel stories.** It writes the story from what you *say*, cuts pauses
 and off-topic talk, and adds pictures that fit the words.
@@ -212,7 +212,7 @@ To use a different file, set `ai_director.channel_dna_path` in `settings.json`.
 
 ## Optional: intro & outro bumpers
 
-CatCut can open every draft with your channel intro and close it with your outro. Both are
+Terzi can open every draft with your channel intro and close it with your outro. Both are
 **optional**. If they are turned off or the files don't exist, drafts render normally without
 errors.
 
@@ -290,7 +290,7 @@ New mode? Add a JSON file in `modes/` with a `pipeline` list and it appears as a
   washed out next to the other clips.
 - **Faster edits:** a draft renders only the scenes you changed.
 - **Native folder picker:** click **📁 Browse** (`📁 Seç` in Turkish) to choose your footage folder with the system dialog instead of typing a path.
-- **Multiple Gemini keys:** set `GEMINI_API_KEYS` in `.env` as comma-separated backup keys. On a 429 (quota) error CatCut switches to the next key automatically.
+- **Multiple Gemini keys:** set `GEMINI_API_KEYS` in `.env` as comma-separated backup keys. On a 429 (quota) error Terzi switches to the next key automatically.
 - **Incremental saving & resume:** tagging results are saved after every clip. If the quota runs out, processed clips are kept and the next run continues where it stopped.
 - **Run summary:** shows processed clip count, size (GB) and total raw duration.
 - **Clean downloads:** **⬇️ Download** saves the final video named after your folder.
@@ -319,7 +319,7 @@ If the quota still runs out, just run again: finished clips are not re-processed
 - **A clip is missing from the draft**: the message under the progress bar names files that could not
   be read, that were copied only in part, or that have an unsupported format such as `.mts`. Copy the
   file from the card again, or convert it to MP4.
-- **The first render after an update is slow**: CatCut makes every scene again once. The next renders
+- **The first render after an update is slow**: Terzi makes every scene again once. The next renders
   are fast.
 - **Port already in use**: `start.py` moves to the next free port by itself. Use `--port` to
   choose a different range.

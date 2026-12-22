@@ -171,7 +171,7 @@ def test_videos_in_hidden_folders_are_not_footage(tmp_path):
     """.Trashes on an external disk holds clips the user deleted."""
     import orchestrator
     from blocks import proxy_maker
-    raw = tmp_path / ".catcut" / "raw"  # a hidden folder above the chosen one does not matter
+    raw = tmp_path / ".terzi" / "raw"  # a hidden folder above the chosen one does not matter
     for rel in ("a.mp4", "gun1/b.mp4", "._a.mp4", ".Trashes/501/x.mp4"):
         (raw / rel).parent.mkdir(parents=True, exist_ok=True)
         (raw / rel).write_bytes(b"x")
