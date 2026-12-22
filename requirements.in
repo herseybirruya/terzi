@@ -1,0 +1,17 @@
+# Terzi (Local AI Video Studio) - Python 3.10+
+# What Terzi needs, by hand. requirements.txt is the exact list made from this file; people install that one:
+#   uv pip compile requirements.in --universal --python-version 3.10 -o requirements.txt
+# FFmpeg is a separate system install (see README.md).
+fastapi>=0.110
+uvicorn>=0.29
+python-dotenv>=1.0
+google-genai>=1.0
+requests>=2.31
+numpy>=1.26
+librosa>=0.10
+# Local speech-to-text (Apple Silicon only; skipped elsewhere)
+mlx-whisper>=0.4; sys_platform == "darwin" and platform_machine == "arm64"
+# Thumbnail designer (local styling, frame I/O)
+Pillow>=10.1
+
+faster-whisper>=1.0; sys_platform != "darwin" or platform_machine != "arm64"

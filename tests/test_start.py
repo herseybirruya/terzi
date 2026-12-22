@@ -79,10 +79,56 @@ def test_goes_on_with_the_venv_even_when_its_python_is_a_link_to_this_one(monkey
         start.main()
     assert ran and ran[0][1:] == [str(tmp_path / "start.py"), "--no-browser"]
     monkeypatch.setattr(sys, "prefix", str(tmp_path / ".venv"))  # already there: no endless loop
+    (tmp_path / ".venv").mkdir()
+    (tmp_path / "requirements.txt").write_text("a==1\n", encoding="utf-8")
+    monkeypatch.setattr(start.subprocess, "call", lambda cmd, **k: ran.append(cmd) or 1)   # pip fails
     ran.clear()
     with pytest.raises(SystemExit) as stop:
         start.main()
-    assert not ran and ("3.10" if reason == "old python" else "requirements.txt") in str(stop.value)
+    assert ("3.10" if reason == "old python" else "could not be installed") in str(stop.value)
+    assert not any(str(tmp_path / "start.py") in str(c) for c in ran)
+
+
+@pytest.fixture
+def fresh(monkeypatch, tmp_path):
+    """A folder with a requirements.txt, and a pip / venv that only note what they were asked."""
+    calls, state = [], {"code": 0}
+    (tmp_path / "requirements.txt").write_text("a==1\n", encoding="utf-8")
+    (tmp_path / ".venv").mkdir()
+    monkeypatch.setattr(start, "ROOT", tmp_path)
+    monkeypatch.setattr(start.subprocess, "call", lambda cmd, **k: calls.append(cmd) or state["code"])
+    return tmp_path, calls, state
+
+
+def test_installs_once_and_again_only_when_the_list_changes(fresh):
+    root, calls, state = fresh
+    assert start.needs_install() and start.install("py") and not start.needs_install()
+    assert calls[0][:4] == ["py", "-m", "pip", "install"] and str(root / "requirements.txt") in calls[0]
+    (root / "requirements.txt").write_bytes(b"a==1\r\n")   # the same list with Windows line ends
+    assert not start.needs_install()
+    (root / "requirements.txt").write_text("a==2\n", encoding="utf-8")
+    assert start.needs_install()
+    state["code"] = 1   # no internet: asked again next time
+    assert not start.install("py") and start.needs_install()
+
+
+def test_libraries_are_not_changed_under_a_running_server(fresh, monkeypatch):
+    root, calls, _ = fresh
+    monkeypatch.setattr(sys, "argv", ["start.py", "--no-browser"])
+    monkeypatch.setattr(sys, "prefix", str(root / ".venv"))
+    monkeypatch.setattr(start, "running_copy", lambda port: "http://127.0.0.1:8000")
+    monkeypatch.setattr(start, "preflight_ffmpeg", lambda: None)
+    start.main()
+    assert calls == []
+
+
+def test_every_version_is_exact():
+    root = Path(start.__file__).parent
+    rows = [r for r in (root / "requirements.txt").read_text(encoding="utf-8").splitlines() if r and r[0] != "#"]
+    assert rows and all("==" in r.split(";")[0] for r in rows)
+    locked = {r.split("==")[0] for r in rows}
+    asked = [r for r in (root / "requirements.in").read_text(encoding="utf-8").splitlines() if r.strip() and r[0] != "#"]
+    assert {r.split(";")[0].split(">=")[0].strip().lower() for r in asked} <= locked
 
 
 def test_a_port_is_free_again_after_its_server_closes(monkeypatch):

@@ -42,9 +42,9 @@ subtitles) and tells you how to fix anything missing before the server starts.
 
 ## Quickstart (macOS, Windows, Linux)
 
-**1. Get the code and install the dependencies (once)**
+**1. Get the code (once)**
 
-Get the code in one of two ways:
+In one of two ways:
 
 - **With git** (recommended, updates are one command): `git clone https://github.com/herseybirruya/terzi.git`
   and later `git pull` inside the folder to update.
@@ -52,33 +52,17 @@ Get the code in one of two ways:
   For a new version, download the ZIP again and move `.env` and the `workspace` folder (your key and your
   projects) from the old folder into the new one.
 
-Then open a terminal in that folder (on a Mac: right-click the folder in Finder → **New Terminal at Folder**)
-and run:
-
-```bash
-# macOS / Linux (on a Mac, `python` alone often does not exist: type python3)
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-
-# Windows (PowerShell)
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-```
-
-It takes a few minutes. If the last line says `Successfully installed ...`, it worked.
-
 **2. Start Terzi** (every time)
 
-```bash
-python3 start.py
-```
+- **Mac:** double-click `Terzi.command`. If macOS refuses to open it the first time, choose **Open Anyway** in
+  System Settings → Privacy & Security.
+- **Windows:** double-click `Terzi.bat`.
+- **Linux, or if you prefer a terminal:** `python3 start.py` in the folder (Windows: `py start.py`).
 
-(On Windows: `py start.py`. It finds the `.venv` by itself, no need to activate it again.)
-
-On a Mac you can double-click `Terzi.command` in Finder instead. If macOS refuses to open it the
-first time, choose **Open Anyway** in System Settings → Privacy & Security. Use Chrome, or Safari 16.4 or newer.
+The first start installs everything Terzi needs into its own `.venv` folder. This takes a few minutes and needs the
+internet. If FFmpeg is missing, Terzi asks whether to install it with Homebrew or winget, or tells you the command.
+Later starts are quick; after an update Terzi installs only what changed. The versions are fixed in
+`requirements.txt`, so you always get the ones Terzi was tested with. Use Chrome, or Safari 16.4 or newer.
 
 Your browser opens the studio at `http://127.0.0.1:8000`. If port 8000 is already in use, Terzi
 picks the next free port (8001–8010) and tells you which one. Options:
@@ -315,9 +299,8 @@ If the quota still runs out, just run again: finished clips are not re-processed
 
 - **"FFmpeg/ffprobe not found"**: install FFmpeg (see Requirements) and make sure `ffmpeg -version`
   works in a new terminal.
-- **"missing dependencies"**: activate the virtual environment and run
-  `python -m pip install -r requirements.txt`. If a `.venv` exists, `start.py` uses it
-  automatically.
+- **"Terzi could not be installed"**: check the internet connection and start Terzi again, it goes on with the
+  install. If that does not help, delete the `.venv` folder and start it once more.
 - **A clip is missing from the draft**: the message under the progress bar names files that could not
   be read, that were copied only in part, or that have an unsupported format such as `.mts`. Copy the
   file from the card again, or convert it to MP4.
