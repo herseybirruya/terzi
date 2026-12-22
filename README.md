@@ -29,6 +29,7 @@ complicated multi-track timeline.
 | **Python 3.10+** | [python.org/downloads](https://www.python.org/downloads/) |
 | **FFmpeg** (with `ffprobe`) | macOS: `brew install ffmpeg ffmpeg-full` (the second one burns subtitles into Reels; no `brew` yet? install [Homebrew](https://brew.sh) first with the one line on its home page) · Windows: `winget install Gyan.FFmpeg` · Linux: `sudo apt install ffmpeg` |
 | **Free Gemini API key** | Get one at [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| Local AI (optional) | Not part of Terzi's own install. Only if you want your own computer to look at the footage: [set it up in 4 steps](#optional-local-ai-looks-at-your-footage) |
 
 macOS on Apple Silicon gets hardware-accelerated encoding (VideoToolbox) and fast local
 transcription (`mlx-whisper`). On Windows and Linux, Terzi automatically falls back to the
@@ -137,6 +138,39 @@ GEMINI_API_KEY=your-key-here
 GEMINI_API_KEYS=backup-key-1,backup-key-2   # optional, used on 429
 JAMENDO_CLIENT_ID=optional-client-id
 ```
+
+---
+
+## Optional: local AI looks at your footage
+
+**You can skip this.** Terzi works without it: normally Gemini looks at your clips. With a local AI your own computer
+does that part, so for talking videos the pictures stay with you and use none of your free Gemini quota. You still need
+the Gemini key: Gemini plans the edit from what is said, makes the thumbnail, and looks at the footage of music videos.
+
+**Good to know first:** recommended is a Mac with an M chip and 16 GB of memory (tested on a MacBook Air M4). It needs
+3.3 GB of disk space and about 4 GB of free memory. It is slower: roughly half an hour for 75 minutes of footage, once.
+
+1. **Install Ollama**, the free program that runs the model. Go to [ollama.com/download](https://ollama.com/download),
+   choose your system, install it like any other program and open it once.
+2. **Open a terminal.** Mac: press `Cmd + Space`, type `Terminal`, press Enter. Windows: open the Start menu, type
+   `PowerShell`, press Enter.
+3. **Download the recommended model.** Copy this line into that window and press Enter:
+
+   ```bash
+   ollama pull qwen3-vl:4b-instruct
+   ```
+
+   This can take a while. When you see `success`, it worked and you can close the window. Copy the name exactly: the
+   model without `-instruct` does not work with Terzi.
+4. **Turn it on in Terzi:** **⚙️ Settings** → **Who looks at the footage** → **This computer (local AI)**. Terzi checks it
+   at once and says "The local AI is ready", or tells you what is missing.
+
+Close other heavy programs while it works; with full memory it gets many times slower. To go back, choose **Gemini** in the
+same place. To free the disk space again: `ollama rm qwen3-vl:4b-instruct`.
+
+**What it does less well:** it is weaker at telling a beautiful shot from an ordinary one, writes its notes in English,
+and **can miss number plates and children's faces, so check those yourself before you publish**. If it cannot start, the
+clips stay without tags and Terzi says so; they are not sent to Gemini instead.
 
 ---
 
@@ -289,14 +323,8 @@ New mode? Add a JSON file in `modes/` with a `pipeline` list and it appears as a
 - **Faster edits:** a draft renders only the scenes you changed.
 - **Native folder picker:** click **📁 Browse** (`📁 Seç` in Turkish) to choose your footage folder with the system dialog instead of typing a path.
 - **Multiple Gemini keys:** set `GEMINI_API_KEYS` in `.env` as comma-separated backup keys. On a 429 (quota) error Terzi switches to the next key automatically.
-- **Local AI for the footage (optional):** in Settings, **Who looks at the footage: This computer** tags the clips and
-  notes what is seen when with a model on your own computer, through [Ollama](https://ollama.com). Set it up once:
-  install Ollama, then `ollama pull qwen3-vl:4b-instruct` (3.3 GB). Terzi starts Ollama itself when it needs it.
-  About 5 seconds for 4 moments on a MacBook Air M4 with 16 GB; close other heavy programs, it needs about 4 GB of memory.
-  It judges beauty less well than Gemini, writes its notes in English and **can miss number plates and children's
-  faces, so check those yourself before you publish**. Gemini still plans the edit, and still looks at
-  the footage for music videos and thumbnails. If the local AI cannot start, the clips stay untagged and Terzi says so;
-  they are not sent to Gemini instead.
+- **Local AI for the footage (optional):** a model on your own computer can tag the clips and note what is seen when.
+  [How to set it up](#optional-local-ai-looks-at-your-footage).
 - **Incremental saving & resume:** tagging results are saved after every clip. If the quota runs out, processed clips are kept and the next run continues where it stopped.
 - **Run summary:** shows processed clip count, size (GB) and total raw duration.
 - **Clean downloads:** **⬇️ Download** saves the final video named after your folder.
