@@ -33,7 +33,7 @@
   .seg button:hover { color: var(--ink); }
   .seg button.on { background: var(--grad); color: #fff; }
   .seg.fs button:nth-child(1) { font-size: .8rem; } .seg.fs button:nth-child(2) { font-size: .95rem; } .seg.fs button:nth-child(3) { font-size: 1.1rem; }
-  header .logo { width: 36px; height: 44px; color: var(--coral); flex: none; }
+  header .logo { --claw: #ff9a4d; width: 39px; height: 58px; color: var(--coral); flex: none; }
   header h1 { font-size: 1.375rem; font-weight: 650; margin: 0; letter-spacing: -.01em; line-height: 1.1; }
   header h1 b { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   header .sub { color: var(--muted); font-size: 0.8125rem; display: block; }
@@ -532,10 +532,11 @@
 
 <main>
   <header>
-    <svg class="logo" viewBox="170 80 360 440" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg class="logo" viewBox="164 80 366 550" fill="none" stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M246 100Q282 116 309 152Q350 141 391 152Q418 116 454 100Q474 150 455 200Q478 250 452 292Q436 314 400 330Q350 368 300 330Q264 314 248 292Q222 250 245 200Q226 150 246 100Z"/><path d="M192 248Q240 246 276 260M192 282Q236 272 276 275M508 248Q460 246 424 260M508 282Q464 272 424 275" stroke-width="16"/>
-      <g stroke-linecap="butt"><path d="M262 330Q232 372 262 420L300 490M438 330Q468 372 438 420L400 490" stroke-width="54"/>
-      <path d="M249 362Q242 386 262 420L300 490M451 362Q458 386 438 420L400 490" stroke="var(--bg)" stroke-width="26" stroke-dasharray="27 15"/></g>
+      <g stroke-linecap="butt"><path d="M262 330Q232 372 262 420L284 460" stroke-width="54"/><path d="M249 362Q242 386 262 420L284 460" stroke="var(--bg)" stroke-width="26" stroke-dasharray="27 15"/></g>
+      <g stroke-linecap="butt"><path d="M438 330Q468 372 438 420L392 505" stroke-width="54"/><path d="M451 362Q458 386 438 420L392 505" stroke="var(--bg)" stroke-width="26" stroke-dasharray="27 15"/></g>
+      <path d="M252 548L302 577L280 615L230 586Z" stroke-width="15" stroke-linejoin="miter"/><path d="M478 566L388 512Q366 498 352 480Q336 458 314 466A17 17 0 0 0 289 487A16 16 0 0 0 282 516A17 17 0 0 0 300 543Q318 549 336 545Q356 546 412 612" fill="var(--bg)" stroke="var(--bg)" stroke-width="46"/><path d="M478 566L388 512Q366 498 352 480Q336 458 314 466A17 17 0 0 0 289 487A16 16 0 0 0 282 516A17 17 0 0 0 300 543Q318 549 336 545Q356 546 412 612" stroke-width="19"/><path d="M206 412Q238 436 274 454L259 463Q228 452 206 412ZM172 414Q213 454 260 488L242 497Q201 469 172 414ZM186 468Q221 499 260 524L244 532Q210 514 186 468Z" fill="var(--bg)" stroke="var(--bg)" stroke-width="12"/><path d="M206 412Q238 436 274 454L259 463Q228 452 206 412ZM172 414Q213 454 260 488L242 497Q201 469 172 414ZM186 468Q221 499 260 524L244 532Q210 514 186 468Z" fill="var(--claw)" stroke="var(--claw)" stroke-width="3"/>
     </svg>
     <div><h1><b>Terzi</b></h1><span class="sub" data-i="subtitle"></span></div>
     <div class="hctl">
