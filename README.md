@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/terzi-logo.jpg" alt="Terzi: a cat with a film strip around its neck" width="260"></p>
+
 # Terzi — Local AI Video Studio
 
 **Drop a folder of clips, pick a mode, click Go — get a complete first draft.**
