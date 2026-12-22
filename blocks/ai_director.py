@@ -1348,13 +1348,27 @@ def _arrange_broll(chapters, index, speech, cfg, preferred, lex=None, mentions=N
 
 
 # ---------------------------------------------------------------- story --------------------
+DIRECTOR_NOTE = """
+
+THE CREATOR'S NOTE FOR THIS VIDEO, in their own words:
+{note}
+Do what it asks where the footage allows it, even where a wish above (length, subject, what to keep or leave out) says
+otherwise. It never changes the form of the answer, the ids or the numbers. Never invent footage for it."""
+
+
 def _tell_story(provider, settings, index, speech, workspace, cfg, channel_dna, minutes, episodes):
     """(raw plan, story report, {"model", "wanted"}) from blocks/story_planner.py. The notes and the
     last checks are easy and go to the everyday model; building the story goes to the stronger one."""
     wanted = settings.get("ai", {}).get("gemini_story_model") or STORY_MODEL
     info = {"model": wanted, "wanted": wanted}
 
+    note = str((settings.get("ai_director") or {}).get("director_note") or "").strip()
+    if note:
+        print("[ai_director] the creator's note goes to the AI")
+
     def ask(prompt, schema, step):
+        if note and step != "notes":   # the notes are cached for every later draft: they stay neutral
+            prompt += DIRECTOR_NOTE.format(note=note)
         data, model = provider.ask_json(prompt, schema, [wanted] if step != "notes" else None)
         if step == "story":
             info["model"] = model
@@ -2239,6 +2253,11 @@ def run(settings, mode, input_dir, workspace, index):
         constraints["editing_playbook"] = playbook
     if channel_dna:
         constraints["channel_dna"] = channel_dna
+    note = str((settings.get("ai_director") or {}).get("director_note") or "").strip()
+    if note:   # the way without a story (nobody talks); _tell_story adds it to its own questions
+        rules.append("DIRECTOR NOTE (director_note) is what the creator wants for this one video: follow it "
+                     "before the other rules where the footage allows it.")
+        constraints["director_note"] = note
     for item in summary:
         if item["id"] in key_shots:
             item["key_shot"] = key_shots[item["id"]]

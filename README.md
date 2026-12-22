@@ -246,6 +246,10 @@ New mode? Add a JSON file in `modes/` with a `pipeline` list and it appears as a
 
 ## Recent features
 
+- **A note for this one video:** before you press *Generate Draft* you can type a wish, such as "keep the beach chat
+  long, leave out the price talk". It goes to the AI together with your footage notes, for this video only; your
+  `channel_dna.md` is not changed. For talking videos (*Cinematic Vlog*), and it needs the AI: without it the draft is
+  cut by plain rules, and the page says so.
 - **Just Prepare (no edit):** want to cut the video yourself? Pick this mode. It joins your clips in filming order,
   removes silences longer than 3 seconds from the talks and evens out the sound. Scenery clips stay whole. Next to the
   video, `workspace/outputs/prepared/` gets `subtitles.srt`, `transcript.txt`, a list of your clips with their tags

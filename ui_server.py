@@ -47,6 +47,7 @@ STAGE_RANGES = {"proxy_maker": (5, 25), "transcriber": (25, 40), "media_tagger":
 STAGE_FIXED = {"ai_director": 57, "prepare": 57}
 CLIP_PROGRESS_RE = re.compile(r"\[(\w+)\] \((\d+)/(\d+)\)(?: (\d{1,3})% )?")  # N% = how far clip i is
 TARGET_LENGTHS = ("short", "medium", "long", "series")
+MAX_NOTE = 500
 
 app = FastAPI(title="AI Video Studio UI")
 
@@ -400,6 +401,8 @@ def get_modes():
             "description": data.get("description", ""),
             "name_en": data.get("title_en", ""),
             "description_en": data.get("description_en", ""),
+            # a music video and the mode without an edit are cut by rules, not by a typed wish
+            "takes_note": {"transcriber", "ai_director"} <= set(data.get("pipeline", [])),
         })
     return modes
 
@@ -439,6 +442,7 @@ def update_settings(patch: dict = Body(...)):
 # look           colour look chosen for this project (written when it is archived)
 # rendered_look  colour look of the shown draft
 # rendered_sound sound settings of the shown draft
+# director_note  what the creator asked for in this video, typed before the draft
 # unseen_plan    _plan_mark() of a new AI cut whose render did not finish
 # cut_from       _plan_mark() at the start of a new AI cut; left behind when the computer went off
 PROJECT_META = "project.json"
@@ -631,6 +635,9 @@ def run_pipeline(payload: dict = Body(...)):
         if RUN.status != "running":  # never rewrite settings under a running job
             update_settings({"ai_director": {"target_length": length}})
 
+    note = " ".join(str(payload.get("director_note") or "").split())
+    if len(note) > MAX_NOTE:
+        raise HTTPException(400, f"Not çok uzun, en fazla {MAX_NOTE} harf / The note is too long, {MAX_NOTE} characters at most")
     _need_free_outputs()
     _need_idle()
     has_project = EDIT_PLAN.is_file() or any(OUTPUTS_DIR.glob("final_*.mp4"))
@@ -639,11 +646,24 @@ def run_pipeline(payload: dict = Body(...)):
         same = _same_project_folder(last, folder_path, above=not _known_folder())
         switch, folder_path = same is None, same or folder_path
     cmd = [str(PYTHON), "-u", "orchestrator.py", "--mode", mode, "--input", str(folder_path)]
+    if note:
+        cmd.append(f"--note={note}")
     if switch:
         archived = _switch_project(folder_path, lambda: _start_process(cmd, mode, str(folder_path)))
+        _keep_note(note)
         return {"started": True, "archived_id": archived, **RUN.info()}
     _start_new_cut(cmd, mode, str(folder_path))
+    _keep_note(note)
     return {"started": True, "archived_id": None, **RUN.info()}
+
+
+def _note():
+    return str(_read_dict(WORKSPACE / PROJECT_META).get("director_note") or "")
+
+
+def _keep_note(note):
+    if note != _note():
+        _set_state(director_note=note)
 
 
 def _same_project_folder(last, new, above):
@@ -1073,7 +1093,8 @@ def _untagged(clips):
 def get_edit_plan(shown: bool = False):
     """The current plan; shown: the plan of the draft on screen, without un-rendered edits."""
     if not EDIT_PLAN.is_file():
-        return {"chapters": [], "can_undo": _can_undo(), "can_step_back": False, "needs_render": False}
+        return {"chapters": [], "can_undo": _can_undo(), "can_step_back": False, "needs_render": False,
+                "director_note": _note()}
     plan = read_json(_shown_plan() if shown else EDIT_PLAN)
     clips = _read_or(MEDIA_INDEX, {}).get("clips", {})
     suggestions = _plan_suggestions(plan, clips)
@@ -1120,7 +1141,7 @@ def get_edit_plan(shown: bool = False):
                          "timeline_start": round(ch_global_start, 3), "timeline_end": round(t_total, 3)})
     return {"chapters": chapters, "total_duration": round(t_total, 3), "can_undo": _can_undo(),
             "can_step_back": _can_step_back(),
-            "needs_render": _needs_render(), "untagged": _untagged(clips),
+            "needs_render": _needs_render(), "director_note": _note(), "untagged": _untagged(clips),
             "planned_at": plan.get("planned_at"), **_plan_origin(plan)}
 
 
@@ -1888,6 +1909,8 @@ def retry_ai_edit(payload: dict = Body(default={})):
            "--keep-ai-plan"]
     if RUN.input_folder and Path(RUN.input_folder).is_dir():
         cmd += ["--input", RUN.input_folder]
+    if _note():
+        cmd.append(f"--note={_note()}")
     _start_new_cut(cmd, "retry_ai", RUN.input_folder)
     return {"started": True, "mode": mode, **RUN.info()}
 

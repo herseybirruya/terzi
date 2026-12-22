@@ -187,14 +187,14 @@ def test_the_ai_sees_the_name_of_a_picture(footage, tmp_path):
     assert 'named "zenbeach"' in said["story"] and 'named "zenbeach"' in said["shots"]
 
 
-def _run_director(index, monkeypatch, tmp_path, shots=(), log=None):
+def _run_director(index, monkeypatch, tmp_path, shots=(), log=None, note=""):
     class Provider:
         def ask_json(self, prompt, schema, models=None):
             step = {id(sp.NOTES_SCHEMA): "notes", id(sp.STORY_SCHEMA): "story",
                     id(sp.CHECK_SCHEMA): "check", id(sp.SHOTS_SCHEMA): "shots"}[id(schema)]
             return _ask(shots=list(shots), log=log)(prompt, schema, step), (models or ["lite"])[0]
     monkeypatch.setattr("providers.get_provider", lambda settings, name=None: Provider())
-    ai_director.run({"ai_director": {"target_length": "series"}},
+    ai_director.run({"ai_director": {"target_length": "series", "director_note": note}},
                     {"id": "m", "speech_dominant": True, "pipeline": ["transcriber"]}, None, tmp_path, index)
     plan = json.loads((tmp_path / "edit_plan.json").read_text(encoding="utf-8"))
     return [s for ch in plan["chapters"] for s in ch["scenes"]]
@@ -220,3 +220,13 @@ def test_a_useall_picture_the_story_chose_as_a_break_is_not_shown_twice(footage,
     raw, _ = sp.plan(index, speech, _ask(), tmp_path, skip_flags={"pocket_shot"})
     sea = [s for s in raw["chapters"][0]["scenes"] if s["clip_id"] == "sea"]
     assert len(sea) == 1 and (sea[0]["start"], sea[0]["end"]) == (0.0, 60.0) and sea[0]["use_all"]
+
+
+def test_the_note_for_this_video_reaches_every_choice_but_not_the_cached_notes(footage, tmp_path, monkeypatch):
+    log, wish, index = [], "sahili {uzun} tut", footage[0]
+    _run_director(index, monkeypatch, tmp_path, log=log, note=wish)
+    told = {step: wish in prompt for step, prompt in log}
+    assert told["notes"] is False and told["story"] and told["check"]
+    log.clear()
+    _run_director(index, monkeypatch, tmp_path, log=log)
+    assert log and not any("CREATOR'S NOTE" in prompt for _, prompt in log)

@@ -88,6 +88,7 @@ def main():
                                    "media_index.json, e.g. ai_director,renderer")
     ap.add_argument("--keep-ai-plan", action="store_true",
                     help="stop instead of replacing an AI edit with the plain one when the AI does not answer")
+    ap.add_argument("--note", default="", help="the creator's wishes for this one video, told to the AI director")
     args = ap.parse_args()
 
     sys.path.insert(0, str(ROOT))
@@ -102,6 +103,8 @@ def main():
         sys.exit(f"[orchestrator] input folder not found: {input_dir}")
 
     settings, mode = load_json(ROOT / "settings.json"), load_json(mode_file)
+    if args.note.strip():
+        settings.setdefault("ai_director", {})["director_note"] = args.note.strip()
     if args.keep_ai_plan:
         settings.setdefault("ai_director", {})["keep_ai_plan"] = True
     if only:

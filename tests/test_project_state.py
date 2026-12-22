@@ -583,3 +583,30 @@ def test_a_4k_video_older_than_the_draft_is_marked(proj):
     assert old() == {"final_4k.mp4": False, "final_draft.mp4": False}
     os.utime(k4, (500, 500))
     assert old() == {"final_4k.mp4": True, "final_draft.mp4": False}
+
+
+def test_the_note_belongs_to_one_project(proj, monkeypatch):
+    cmds = []
+    monkeypatch.setattr(ui_server, "_start_process", lambda cmd, *a: cmds.append(cmd))
+    folders = [proj.parent / n for n in ("a", "other")]
+    for f in folders:
+        f.mkdir(exist_ok=True)
+        (f / "x.mp4").write_bytes(b"x")
+    run = lambda folder, note: client.post("/api/run", json={
+        "mode": "cinematic_vlog", "input_folder": str(folder), "director_note": note})
+    shown = lambda: client.get("/api/edit-plan").json()["director_note"]
+    monkeypatch.setattr(ui_server, "_project_folder", lambda: folders[0])
+    monkeypatch.setattr(ui_server, "_known_folder", lambda: folders[0])
+    assert run(folders[0], "--sahili\n uzun tut").status_code == 200
+    assert cmds[-1][-1] == "--note=--sahili uzun tut" and shown() == "--sahili uzun tut"
+    client.post("/api/retry-ai-edit", json={"mode": "cinematic_vlog"})
+    assert cmds[-1][-1] == "--note=--sahili uzun tut"           # the same wish when the AI is asked again
+    assert run(folders[0], "x" * 501).status_code == 400 and shown() == "--sahili uzun tut"
+    pid = run(folders[1], "").json()["archived_id"]             # another folder: another video
+    assert not any(c.startswith("--note") for c in cmds[-1]) and shown() == ""
+    kept = json.loads((proj / "archive" / pid / "project.json").read_text(encoding="utf-8"))
+    assert kept["director_note"] == "--sahili uzun tut"
+
+
+def test_only_talking_modes_take_a_note():
+    assert {m["id"] for m in client.get("/api/modes").json() if m["takes_note"]} == {"cinematic_vlog"}

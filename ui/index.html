@@ -445,6 +445,7 @@
   .tagbar .tgl { background: transparent; border: 0; color: var(--muted); font-size: .72rem; cursor: pointer; text-decoration: underline; }
   .tagbar .tgl:hover { color: var(--ink); }
   textarea.ptext { width: 100%; min-height: 190px; resize: vertical; padding: 11px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font: .8125rem/1.55 ui-monospace, "SF Mono", Menlo, monospace; outline: none; }
+  textarea.note { min-height: 0; font: inherit; }
   textarea.ptext:focus, .pin:focus { border-color: var(--coral); box-shadow: 0 0 0 3px var(--glow); outline: none; }
   .ptags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .ptag { padding: 2px 10px; border-radius: 999px; background: #2b2233; font-size: .75rem; color: var(--ink); }
@@ -560,6 +561,10 @@
       <label class="f" for="tlen" data-i="tlen_lbl"></label>
       <select id="tlen"></select>
       <div class="mode-desc" id="tlen-desc"></div>
+    </div>
+    <div class="field" id="note-field">
+      <label class="f" for="note" data-i="note_lbl"></label>
+      <textarea class="ptext note" id="note" rows="2" maxlength="500" data-i-ph="note_ph"></textarea>
     </div>
     <button class="primary" id="run-btn"><svg class="i"><use href="#i-play"/></svg><span id="run-label"></span></button>
 
@@ -815,6 +820,8 @@ const L = {
   lang_title: ["Dil", "Language"], fs_title: ["Yazı boyutu", "Text size"],
   subtitle: ["Yerel AI Video Stüdyosu", "Local AI Video Studio"],
   run_h: ["Çalıştır", "Run"], folder_lbl: ["Girdi klasörü", "Input folder"], mode_lbl: ["Mod", "Mode"],
+  note_lbl: ["Bu videoya özel not (isteğe bağlı)", "Note for this video (optional)"],
+  note_ph: ["Örn. sahildeki sohbeti uzun tut, fiyat konuşmalarını at", "E.g. keep the beach chat long, leave out the price talk"],
   tlen_lbl: ["Hedef Süre", "Target Length"],
   tlen_short: ["Kısa (~8–12 dk)", "Short (~8–12 min)"],
   tlen_medium: ["Orta (~15–25 dk)", "Medium (~15–25 min)"],
@@ -1255,6 +1262,7 @@ function renderModeOptions() {
 function showModeDesc() {
   const m = modes.find(m => m.id === $("mode").value);
   $("mode-desc").textContent = m ? modeDesc(m) : "";
+  $("note-field").style.display = m && m.takes_note ? "" : "none";
 }
 $("mode").addEventListener("change", () => { localStorage.setItem("avs.mode", $("mode").value); showModeDesc(); });
 
@@ -1605,7 +1613,8 @@ $("run-btn").addEventListener("click", async () => {
   const folder = $("folder").value.trim();
   if (!folder) { toast(t("folder_needed"), false); $("folder").focus(); return; }
   localStorage.setItem("avs.folder", folder);
-  try { await startJob("/api/run", { mode: $("mode").value, input_folder: folder, target_length: $("tlen").value || targetLength }); } catch (e) { errToast(e); }
+  try { await startJob("/api/run", { mode: $("mode").value, input_folder: folder, target_length: $("tlen").value || targetLength,
+    director_note: $("note-field").style.display === "none" ? "" : $("note").value.trim() }); } catch (e) { errToast(e); }
 });
 
 // ---- New Project: wipe workspace artifacts + every piece of per-project UI state ----
@@ -1660,6 +1669,7 @@ async function resetUiState() {
   selTitle = 0; tagsOpen = false; selFrame = null; dsgText = null; dsgMode = null; dsgResults = {};
   clearTimeout($("fresh").t); $("fresh").classList.remove("on");
   await Promise.allSettled([loadOutputs(), loadPlan(), loadClips(), loadKit(), loadReels(false)]);
+  $("note").value = plan.director_note || "";
   renderPublish(); updateCapBtn();
   await pollStatus();
 }
@@ -1989,8 +1999,8 @@ function awReasonKey(r) {
   return "aw_r_other";
 }
 function aiWarning(p) {
-  if (!p.chapters || !p.chapters.length) return null;
-  if (p.source !== "ai" && p.source !== "prepared") {   // prepared: the mode without an edit
+  if (!p.chapters || !p.chapters.length || p.source === "prepared") return null;   // prepared: made without an AI edit
+  if (p.source !== "ai") {
     const r = (p.fallback_reason || "").trim();
     return { title: t("aw_title"), reason: r ? t(awReasonKey(r)) + (awReasonKey(r) === "aw_r_other" ? " " + r.slice(0, 200) : "") : t("aw_reason_none"), raw: r };
   }
@@ -3238,6 +3248,7 @@ document.querySelectorAll("#fs-seg button").forEach(b => b.addEventListener("cli
   $("folder").value = localStorage.getItem("avs.folder") || "";
   applyStatic(); $("run-label").textContent = t("gen"); $("badge").textContent = t("st_idle"); renderProgress({ status: "idle" });
   await Promise.allSettled([loadModes(), loadSettings(), loadOutputs(), loadPlan(), loadClips(), loadKeyStatus(), loadKit(), loadReels()]);
+  $("note").value = plan.director_note || "";
   renderPublish(); updateCapBtn(); npBtnState(); loadProjects();
   // Attach to an already-running/finished run (e.g. after page reload).
   try {
