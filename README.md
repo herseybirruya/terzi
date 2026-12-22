@@ -246,6 +246,9 @@ New mode? Add a JSON file in `modes/` with a `pipeline` list and it appears as a
 
 ## Recent features
 
+- **The AI knows what is seen when:** it used to get one sentence about a whole clip, even about 14 minutes. Now it looks
+  at a small frame about every 10 seconds, once per clip, and can show the very moment you talk about, also from quiet
+  parts of your talking clips. The first draft of a folder needs a few more Gemini requests for this; later ones do not.
 - **A note for this one video:** before you press *Generate Draft* you can type a wish, such as "keep the beach chat
   long, leave out the price talk". It goes to the AI together with your footage notes, for this video only; your
   `channel_dna.md` is not changed. For talking videos (*Cinematic Vlog*), and it needs the AI: without it the draft is

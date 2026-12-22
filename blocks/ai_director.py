@@ -60,7 +60,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from blocks import story_planner
+from blocks import story_planner, visual_notes
 from blocks.transcriber import CREDIT_RE
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1138,6 +1138,17 @@ def _attach_overlay(run, starts, p, src, topic=None):
         s.setdefault("overlays", []).append(o)
 
 
+def _moment_window(index, speech, busy, d, pid):
+    """The footage of one moment ("clip@second", visual_notes), or None when it is spoken over or already used."""
+    cid, at = visual_notes.split_id(pid)
+    clip = index["clips"][cid]
+    a = visual_notes.window(clip, at, d)
+    taken = [*busy.get(cid, []), *((g["start"], g["end"]) for g in speech.get(cid, []))]
+    if clip["duration"] < d or any(a < e and a + d > b for b, e in taken):
+        return None
+    return cid, a, round(d, 2), clip.get("tags", [])
+
+
 def _place_story_shots(chapters, index, speech, cfg):
     """Cutaways the story asked for (`shots` of a scene: [[second in the clip, clip id]]), and only
     those: a shot that would cover a reaction, a run's edge or another cutaway is left out."""
@@ -1170,7 +1181,8 @@ def _place_story_shots(chapters, index, speech, cfg):
             slots, _, lost = _avoid_reactions(slots, zones, t, end, d, starts[1:])
             skipped += lost
             for p, cid, _ in slots:
-                src = _pool_window(index, speech, _used(chapters), d, set(), set(), order, cid, {cid})
+                src = _moment_window(index, speech, _used(chapters), d, cid) if "@" in cid else \
+                    _pool_window(index, speech, _used(chapters), d, set(), set(), order, cid, {cid})
                 if src:
                     _attach_overlay(run, starts, p, src)
                     placed += 1
@@ -1374,11 +1386,13 @@ def _tell_story(provider, settings, index, speech, workspace, cfg, channel_dna, 
             info["model"] = model
         return data
 
+    language = "Turkish" if settings.get("general", {}).get("language") == "tr" else "English"
     raw, report = story_planner.plan(
-        index, speech, ask, workspace, language="Turkish" if settings.get("general", {}).get("language") == "tr" else "English",
+        index, speech, ask, workspace, language=language,
         length_text=f"about {minutes[0]}-{minutes[1]} minutes for {'all episodes together' if episodes else 'the episode'}.",
         episodes_text=f"1 to {episodes[1]} episodes, only as many as the material carries." if episodes else "exactly one episode.",
-        channel=channel_dna, skip_flags=SKIP_FLAGS, min_minutes=minutes[0])
+        channel=channel_dna, skip_flags=SKIP_FLAGS, min_minutes=minutes[0],
+        look=lambda cids: visual_notes.look(provider, index, cids, workspace, language))
     return raw, report, info
 
 

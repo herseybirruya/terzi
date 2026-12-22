@@ -15,12 +15,15 @@ import os
 import re
 from pathlib import Path
 
+from blocks import visual_notes
+
 NOTES_FILE = "story_notes.json"
 NOTES_VERSION = 4
 KINDS = ("greeting", "talk", "activity", "banter", "farewell", "behind_camera", "unclear")
 NEVER_USED = ("behind_camera", "unclear")
 BATCH_SENTENCES = 260      # one notes request; longer talks are split
 MAX_SAME_SHOT = 3          # cutaways one clip may give to one episode
+MAX_CLIP_MOMENTS = 6       # the same for a clip whose moments are known, each shown once
 SCENIC_S = 5.0             # length of a scenery break between two topics
 JOIN_GAP_S = 1.5           # consecutive sections closer than this become one scene
 SECOND_LOOK_SHARE = 0.8    # a story under this share of the wished length is looked at once more
@@ -100,7 +103,7 @@ Make {episodes} Each episode is a separate video that a stranger can follow.
   leave out weak, repeated and off-topic sections. Inside the main talk of an episode keep the sections that tell
   something about its subject: prices, events, parties, advice. A shorter good episode beats a longer one with filler.
 - use every section at most once.
-scenic_clip_before: id of a clip from PICTURES for a short scenery break before this part, only when place or topic really
+scenic_clip_before: id from PICTURES (a clip, or better one moment of it: clip@second) for a short scenery break before this part, only when place or topic really
 changes; otherwise "". About one break per two or three minutes, each time another clip.
 title, premise, ending (how it closes) and why: short, in {language}."""
 
@@ -143,7 +146,8 @@ Never show something that contradicts the words (a night market while they talk 
 reaction, the first lines or the last lines, or a line where they show something on camera. Leave at least 4 lines between two
 pictures. Look for a fitting picture about every 20 to 30 seconds; where nothing fits, leave the faces: no picture is better
 than a wrong one. named "..." is what the creator called the file: when they talk about that place or thing, show it. Take a clip
-that was not shown yet before you repeat one, and use one clip at most {same} times. why: max 6 words."""
+that was not shown yet before you repeat one, and use one clip at most {same} times. An id with @ is one moment of a clip
+(clip@second): take the moment that shows what they say rather than the whole clip, each one once. why: max 6 words."""
 
 
 def filmed(clip):
@@ -161,6 +165,17 @@ def given_name(clip):
     words = re.split(r"[_\s]+", Path(clip.get("path") or "").stem)
     return " ".join(w for w in words if not CAMERA_WORD_RE.fullmatch(w) and not CAMERA_NUMBER_RE.fullmatch(w)
                     and re.search(r"[^\W\d_]{2}", w))[:60]
+
+
+def _picture_lines(index, pictures, seen, label=lambda cid: ""):
+    """"id|seconds|what is seen" of every picture: clips, and moments of clips (seen: visual_notes.moments)."""
+    out = []
+    for pid in pictures:
+        cid, at = visual_notes.split_id(pid)
+        clip = index["clips"][cid]
+        out.append(f"{pid}|{clip['duration']:.0f}|{label(cid)}{_seen(clip)}" if at is None else
+                   f"{pid}||{seen.get(pid, '')}")
+    return "\n".join(out)
 
 
 def _seen(clip):
@@ -278,7 +293,7 @@ def _mmss(sec):
     return f"{int(sec // 60)}:{int(sec % 60):02d}"
 
 
-def _footage(index, speech, notes, sections, pictures):
+def _footage(index, speech, notes, sections, pictures, seen):
     lines, folder = ["SECTIONS (id|length|kind|quality|topic):"], folders(index)
     for cid in filming_order(index):
         if cid not in notes:
@@ -289,9 +304,8 @@ def _footage(index, speech, notes, sections, pictures):
         n = notes[cid]
         lines.append(f"# clip {cid} filmed {filmed(index['clips'][cid]) or '?'} [{folder[cid]}]: {n['concept']}")
         lines += [f"{sid}|{_mmss(s['seconds'])}|{s['kind']}|{s['quality']}|{s['topic']}" for sid, s in mine]
-    lines.append("PICTURES (clips without speech: id|seconds|what is seen):")
-    lines += [f"{cid}|{index['clips'][cid]['duration']:.0f}|{filmed(index['clips'][cid])} [{folder[cid]}] "
-              f"{_seen(index['clips'][cid])}" for cid in pictures]
+    lines.append("PICTURES (id|seconds|what is seen; clip@second is one moment of that clip, also of a talk while nobody speaks):")
+    lines.append(_picture_lines(index, pictures, seen, lambda cid: f"{filmed(index['clips'][cid])} [{folder[cid]}] "))
     return "\n".join(lines)
 
 
@@ -348,14 +362,15 @@ def _minutes(episodes, sections):
     return sum(sections[p["section"]]["seconds"] for ep in episodes for p in ep["parts"]) / 60
 
 
-def make_story(index, speech, notes, pictures, ask, length_text, episodes_text, channel, language, min_minutes=0):
+def make_story(index, speech, notes, pictures, ask, length_text, episodes_text, channel, language, min_minutes=0,
+               seen=None):
     """[{"title", "premise", "parts": [{"section", "scenic"}]}], every section at most once."""
     sections = _number_sections(index, speech, notes)
     if not sections:
         raise RuntimeError("no section worth telling was found in the talks")
     prompt = STORY_PROMPT.format(channel=channel or "-", language=language, length=length_text,
                                  episodes=episodes_text,
-                                 footage=_footage(index, speech, notes, sections, pictures))
+                                 footage=_footage(index, speech, notes, sections, pictures, seen or {}))
     out = _episodes(ask(prompt, STORY_SCHEMA, "story"), sections, pictures)
     total, got = sum(s["seconds"] for s in sections.values()) / 60, _minutes(out, sections)
     if got < min(min_minutes, total) * SECOND_LOOK_SHARE:   # a small model likes to stop at the first good talk
@@ -436,20 +451,22 @@ def check_story(ep, lines, speech, ask, language, sections):
     return (kept or lines), report
 
 
-def choose_shots(lines, index, speech, pictures, ask):
-    """{line number: clip id} of pictures that fit a sentence."""
+def choose_shots(lines, index, speech, pictures, ask, seen=None):
+    """{line number: picture id} of pictures that fit a sentence."""
     if not pictures or len(lines) < 8:
         return {}
-    pics = "\n".join(f"{cid}|{index['clips'][cid]['duration']:.0f}|{_seen(index['clips'][cid])}"
-                     for cid in pictures)
+    pics = _picture_lines(index, pictures, seen or {})
     data = ask(SHOTS_PROMPT.format(script=_script(lines, speech), pictures=pics, same=MAX_SAME_SHOT),
                SHOTS_SCHEMA, "shots")
     out, last, count = {}, -9, {}
     for s in sorted((s for s in data.get("shots") or [] if isinstance(s, dict)), key=lambda s: _num(s.get("line"), 0)):
-        n, cid = _num(s.get("line"), 0), str(s.get("clip") or "").strip()
-        if cid not in pictures or not 3 <= n <= len(lines) - 3 or n - last < 4 or count.get(cid, 0) >= MAX_SAME_SHOT:
+        n, pid = _num(s.get("line"), 0), str(s.get("clip") or "").strip()
+        cid, at = visual_notes.split_id(pid)
+        if pid not in pictures or not 3 <= n <= len(lines) - 3 or n - last < 4 \
+                or count.get(cid, 0) >= (MAX_SAME_SHOT if at is None else MAX_CLIP_MOMENTS) \
+                or (at is not None and pid in out.values()):
             continue
-        out[n], last = cid, n
+        out[n], last = pid, n
         count[cid] = count.get(cid, 0) + 1
     return out
 
@@ -468,10 +485,11 @@ def _scenes(ep, lines, shots, sections, index, speech, whole=(), placed=None):
                 placed.add(part["scenic"])
                 scenes.append(_whole(part["scenic"], index))
         elif new_part and part["scenic"] and prev is not None:
-            v, k = index["clips"][part["scenic"]], seen.get(part["scenic"], 0)
-            seen[part["scenic"]] = k + 1
-            a = min(max(0.0, v["duration"] * (0.3 + 0.25 * k)), max(0.0, v["duration"] - SCENIC_S))
-            scenes.append({"clip_id": part["scenic"], "start": round(a, 2), "end": round(min(v["duration"], a + SCENIC_S), 2),
+            scenic, at = visual_notes.split_id(part["scenic"])
+            v, k = index["clips"][scenic], seen.get(scenic, 0)
+            seen[scenic] = k + 1
+            a = visual_notes.window(v, at, SCENIC_S) if at is not None else min(max(0.0, v["duration"] * (0.3 + 0.25 * k)), max(0.0, v["duration"] - SCENIC_S))
+            scenes.append({"clip_id": scenic, "start": round(a, 2), "end": round(min(v["duration"], a + SCENIC_S), 2),
                            "role": "b_roll", "reason": "scenery break"})
         doing = sections[part["section"]]["kind"] == "activity"
         joined = (prev is not None and scenes[-1]["role"] == "a_roll"
@@ -512,17 +530,28 @@ def _insert_whole(chapters, cid, index):
 
 
 def plan(index, speech, ask, workspace, language="en", length_text="", episodes_text="one episode.", channel="",
-         skip_flags=(), min_minutes=0):
-    """The whole story plan: ({"chapters": [...]}, report)."""
+         skip_flags=(), min_minutes=0, look=None):
+    """The whole story plan: ({"chapters": [...]}, report). look(clip ids) -> visual_notes of them."""
     pictures = [cid for cid in filming_order(index) if not speech.get(cid)
                 and index["clips"][cid].get("duration", 0) >= SCENIC_S
                 and not set(skip_flags) & set(index["clips"][cid].get("flags", []))]
     whole = [cid for cid in pictures if index["clips"][cid].get("use_all")]
     placed = set()
     notes = make_notes(index, speech, ask, workspace, language)
+    moments = {}
+    if look:
+        usable = [c for c in filming_order(index) if (c in pictures or speech.get(c)) and c not in whole]
+        moments = visual_notes.moments(index, look(usable), usable, speech)
+        by_clip = {}
+        for pid in moments:
+            by_clip.setdefault(visual_notes.split_id(pid)[0], []).append(pid)
+        # each clip with its moments right after it; of a talk only the moments
+        pictures = [p for c in usable for p in ([c] if c in pictures else []) + by_clip.get(c, [])] + whole
+        quiet = sum(len(v) for c, v in by_clip.items() if speech.get(c))
+        print(f"[story] {len(moments)} moment(s) worth showing, {quiet} of them from quiet parts of the talks")
     print("[story] building the story")
     episodes, sections = make_story(index, speech, notes, pictures, ask, length_text, episodes_text, channel, language,
-                                    min_minutes)
+                                    min_minutes, moments)
     chapters, report = [], []
     for k, ep in enumerate(episodes, 1):
         lines = _lines(ep, sections, speech)
@@ -533,7 +562,7 @@ def plan(index, speech, ask, workspace, language="en", length_text="", episodes_
             print(f"[story] NOTICE: episode {k} could not be checked again ({type(e).__name__})")
             rep = {"dropped": 0, "unchecked": True}
         try:
-            shots = choose_shots(lines, index, speech, [c for c in pictures if c not in whole], ask)
+            shots = choose_shots(lines, index, speech, [c for c in pictures if c not in whole], ask, moments)
         except Exception as e:
             print(f"[story] NOTICE: no pictures could be chosen for episode {k} ({type(e).__name__})")
             shots = {}

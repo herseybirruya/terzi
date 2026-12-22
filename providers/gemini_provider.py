@@ -414,9 +414,11 @@ class GeminiProvider(BaseProvider):
         raise RuntimeError("AI edit plan failed: " + " | ".join(errors))
 
     def ask_json(self, prompt, schema, models=None, low_res=False):
-        """Text (or a list of pictures and text, low_res: fewer tokens each) in, JSON by `schema` out. The models are tried in order;
+        """Text (or a list of pictures as jpeg bytes and text, low_res: fewer tokens each) in, JSON by `schema` out. The models are tried in order;
         an unreadable answer is asked for once more. Returns (data, model)."""
         models = list(dict.fromkeys([*(models or []), self.model, *self.plan_fallback_models]))
+        if isinstance(prompt, list):
+            prompt = [types.Part.from_bytes(data=p, mime_type="image/jpeg") if isinstance(p, bytes) else p for p in prompt]
         cfg = types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema,
                                           temperature=0.3, max_output_tokens=PLAN_MAX_OUTPUT_TOKENS,
                                           media_resolution=types.MediaResolution.MEDIA_RESOLUTION_LOW if low_res else None)

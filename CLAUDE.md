@@ -26,6 +26,7 @@ Talk to the owner in Turkish. Code, comments and commit messages follow what the
 | `blocks/transcriber.py`, `blocks/media_tagger.py` | Whisper and Gemini tags, once per clip |
 | `blocks/beat_detector.py` | music choice and beats (`audio_plan.json`) |
 | `blocks/story_planner.py` | the story of a talking video: notes per talk (`story_notes.json`), episodes, check, pictures |
+| `blocks/visual_notes.py` | what is seen when: a line per ~10 s of every clip, looked at once (`visual_notes.json`); the story picks moments from it |
 | `blocks/montage_planner.py` | music videos without talking (modes with a `montage` section): looks at frames once (`montage_notes.json`), picks shots |
 | `blocks/prepare.py` | the mode without an edit: clips joined in filming order, `outputs/prepared/` (subtitles, transcript, 360p) |
 | `blocks/ai_director.py` | edit plan (`edit_plan.json`) and the local fallback plan |
