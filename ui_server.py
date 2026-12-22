@@ -44,7 +44,7 @@ MAX_LOG_LINES = 5000
 # "[block] (i/N) ..." log line; the rest sit at a fixed point.
 STAGE_RANGES = {"proxy_maker": (5, 25), "transcriber": (25, 40), "media_tagger": (40, 52),
                 "beat_detector": (52, 56), "renderer": (60, 98)}
-STAGE_FIXED = {"ai_director": 57}
+STAGE_FIXED = {"ai_director": 57, "prepare": 57}
 CLIP_PROGRESS_RE = re.compile(r"\[(\w+)\] \((\d+)/(\d+)\)(?: (\d{1,3})% )?")  # N% = how far clip i is
 TARGET_LENGTHS = ("short", "medium", "long", "series")
 
@@ -1879,6 +1879,9 @@ def retry_ai_edit(payload: dict = Body(default={})):
     mode = str(payload.get("mode") or plan.get("mode") or RUN.mode or "").strip()
     if not mode or "/" in mode or "\\" in mode or not (MODES_DIR / f"{mode}.json").is_file():
         raise HTTPException(400, f"Unknown mode: {mode!r}")
+    if "ai_director" not in read_json(MODES_DIR / f"{mode}.json").get("pipeline", []):
+        raise HTTPException(400, "Bu mod kurgu yapmıyor, yinelenecek bir AI kurgusu yok / "
+                                 "This mode makes no edit, there is no AI edit to retry")
     if missing := [b for b in RETRY_AI_BLOCKS if not (ROOT / "blocks" / f"{b}.py").is_file()]:
         raise HTTPException(500, f"Missing block(s): {', '.join(missing)}")
     cmd = [str(PYTHON), "-u", "orchestrator.py", "--mode", mode, "--only", ",".join(RETRY_AI_BLOCKS),

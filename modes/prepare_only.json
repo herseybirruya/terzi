@@ -1,0 +1,15 @@
+{
+  "id": "prepare_only",
+  "title": "Sadece Hazırla (kurgusuz)",
+  "description": "Kurgu yapmaz, kesmek sana kalır: çekimleri sırasıyla birleştirir, konuşmalı çekimlerdeki uzun sessizlikleri atar, sesi dengeler. Altyazı, konuşma metni ve 360p kopyalar da hazır olur. Hedef Süre kullanılmaz.",
+  "title_en": "Just Prepare (no edit)",
+  "description_en": "Makes no edit, the cutting is yours: joins the clips in filming order, removes long silences from the talks and evens out the sound. Subtitles, the transcript and 360p copies come with it. Target Length is not used.",
+  "prepare": { "max_silence_sec": 3.0 },
+  "pipeline": [
+    "proxy_maker",
+    "transcriber",
+    "media_tagger",
+    "prepare",
+    "renderer"
+  ]
+}

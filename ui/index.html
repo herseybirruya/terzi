@@ -1990,7 +1990,7 @@ function awReasonKey(r) {
 }
 function aiWarning(p) {
   if (!p.chapters || !p.chapters.length) return null;
-  if (p.source !== "ai") {
+  if (p.source !== "ai" && p.source !== "prepared") {   // prepared: the mode without an edit
     const r = (p.fallback_reason || "").trim();
     return { title: t("aw_title"), reason: r ? t(awReasonKey(r)) + (awReasonKey(r) === "aw_r_other" ? " " + r.slice(0, 200) : "") : t("aw_reason_none"), raw: r };
   }

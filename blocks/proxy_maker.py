@@ -187,7 +187,8 @@ def shared_folder(settings, mode, input_dir):
     else None. Only talking modes take it: a music video cuts its own folder. Its clips are
     pictures only, never a talk of the story (index entry "shared": true)."""
     raw = str((settings.get("general") or {}).get("shared_broll_folder") or "").strip()
-    if not raw or "transcriber" not in (mode or {}).get("pipeline", []):
+    blocks = (mode or {}).get("pipeline", [])
+    if not raw or "transcriber" not in blocks or "prepare" in blocks:
         return None
     folder = Path(raw).expanduser()
     if not folder.is_dir():

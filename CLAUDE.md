@@ -27,6 +27,7 @@ Talk to the owner in Turkish. Code, comments and commit messages follow what the
 | `blocks/beat_detector.py` | music choice and beats (`audio_plan.json`) |
 | `blocks/story_planner.py` | the story of a talking video: notes per talk (`story_notes.json`), episodes, check, pictures |
 | `blocks/montage_planner.py` | music videos without talking (modes with a `montage` section): looks at frames once (`montage_notes.json`), picks shots |
+| `blocks/prepare.py` | the mode without an edit: clips joined in filming order, `outputs/prepared/` (subtitles, transcript, 360p) |
 | `blocks/ai_director.py` | edit plan (`edit_plan.json`) and the local fallback plan |
 | `blocks/renderer.py` | FFmpeg render and chapter cache |
 | `blocks/color.py` | colour tags and the HDR to SDR conversion, for proxies, renders and thumbnails |

@@ -246,6 +246,11 @@ New mode? Add a JSON file in `modes/` with a `pipeline` list and it appears as a
 
 ## Recent features
 
+- **Just Prepare (no edit):** want to cut the video yourself? Pick this mode. It joins your clips in filming order,
+  removes silences longer than 3 seconds from the talks and evens out the sound. Scenery clips stay whole. Next to the
+  video, `workspace/outputs/prepared/` gets `subtitles.srt`, `transcript.txt`, a list of your clips with their tags
+  (`clips.csv`) and 360p copies under their own names, ready for any editing program. It works without a Gemini key;
+  only the tags are missing then. It does not remove wind or background noise.
 - **`useall` in a file name:** a cinematic shot that needs no cutting (a walk to the beach) can play whole.
   Add `useall` to its file name, for example `DJI_20260929101559_beach_useall.MP4`, or to the name of a shortcut to it.
   In a talking video it is never cut into short cutaways: it plays once, uncut and with music, at the topic change

@@ -1274,7 +1274,7 @@ def run(settings, mode, input_dir, workspace, index):
           f"{_h264_encoder()} (PCM intermediates, single AAC encode per output)")
 
     level = min(max(float(cfg["broll_music_volume"]), 0.0), 1.0)
-    tracks = _load_tracks(workspace) if level else []  # 0 = no music: scenery keeps its own sound
+    tracks = _load_tracks(workspace) if level and plan.get("music", True) else []  # 0 = no music: scenery keeps its own sound
     grids = _load_beat_grids(settings, workspace)
     duck_level = settings.get("audio", {}).get("ducking_level_percent", 20) / 100
     music_mode = cfg["music_during_speech"] if cfg["music_during_speech"] in ("off", "duck") \
@@ -1296,7 +1296,8 @@ def run(settings, mode, input_dir, workspace, index):
     chapters = [{**ch, "scenes": [s for s in ch.get("scenes", []) if s["clip_id"] not in off]}
                 for ch in chapters]
     chapters = [ch for ch in chapters if ch["scenes"]]
-    fillers, notes, _ = filler_counter.marks(chapters, index, settings)
+    # a video somebody cuts elsewhere gets no badges
+    fillers, notes, _ = filler_counter.marks([] if plan.get("source") == "prepared" else chapters, index, settings)
     if not chapters:
         raise RuntimeError("the plan has no scene to render, the previous video is kept")
     eqs = {}
