@@ -44,7 +44,7 @@ subtitles) and tells you how to fix anything missing before the server starts.
 
 Get the code in one of two ways:
 
-- **With git** (recommended, updates are one command): `git clone https://github.com/herseybirruya/catcut.git`
+- **With git** (recommended, updates are one command): `git clone https://github.com/herseybirruya/terzi.git`
   and later `git pull` inside the folder to update.
 - **Without git:** on the GitHub page click the green **<> Code** button, then **Download ZIP**, and unzip it.
   For a new version, download the ZIP again and move `.env` and the `workspace` folder (your key and your
