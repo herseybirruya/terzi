@@ -122,7 +122,7 @@ claimed songs and where they play. Quiet music behind your voice can be found to
    [YouTube Audio Library](https://www.youtube.com/audiolibrary). If a song says "attribution required", credit it in
    your video description. Without any music, scenery shots keep their own sound; **Music volume: Off** in Settings does
    the same.
-4. Optional: **Music source: hybrid** or **api** in Settings plus a **Jamendo Client ID** also downloads songs from
+4. Optional: **More settings → Where music comes from: Jamendo** or **Both** in Settings plus a **Jamendo Client ID** also downloads songs from
    Jamendo. Those songs come with Creative Commons terms and can still get a copyright claim: check each licence
    before you publish.
 
@@ -162,7 +162,7 @@ the Gemini key: Gemini plans the edit from what is said, makes the thumbnail, an
 
    This can take a while. When you see `success`, it worked and you can close the window. Copy the name exactly: the
    model without `-instruct` does not work with Terzi.
-4. **Turn it on in Terzi:** **⚙️ Settings** → **Who looks at the footage** → **This computer (local AI)**. Terzi checks it
+4. **Turn it on in Terzi:** **⚙️ Settings** → **More settings** → **Who looks at the footage** → **This computer (local AI)**. Terzi checks it
    at once and says "The local AI is ready", or tells you what is missing.
 
 Close other heavy programs while it works; with full memory it gets many times slower. To go back, choose **Gemini** in the
@@ -296,9 +296,10 @@ New mode? Add a JSON file in `modes/` with a `pipeline` list and it appears as a
   Add `useall` to its file name, for example `DJI_20260929101559_beach_useall.MP4`, or to the name of a shortcut to it.
   In a talking video it is never cut into short cutaways: it plays once, uncut and with music, at the topic change
   nearest to when it was filmed. A long video named this way makes the draft that much longer.
-- **Price tags in three currencies:** in **⚙️ Settings › Prices in Turkish lira** type rates such as `baht 1,3 dolar 42`.
-  When a price is spoken, **Fine-tune** offers a corner tag like “250 baht (325 TL · 7,7 $)”. One click adds it; you can
-  edit or remove the text before saving. Without a dollar rate only lira is shown.
+- **Prices in your currencies:** tick lira, dollar, euro, pound or baht under **⚙️ Settings › Show prices also in**.
+  When a price is spoken, **Fine-tune** offers a corner tag like “250 baht (376 TL · 7,3 $)”. One click adds it; you can
+  edit or remove the text before saving. The day's rates come from [frankfurter.dev](https://frankfurter.dev), without a
+  key; nothing about you or your video is sent. Without internet the last known rates are used.
 - **Shared B-roll folder (optional):** scenery that fits many videos (a beach, a sunset) can live in one folder.
   Choose it once in **⚙️ Settings**. Every talking draft may then also use those videos as B-roll, never as a
   talk. No copies are made: each video is analysed once (a few Gemini requests the first time) and then kept.

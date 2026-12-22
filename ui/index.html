@@ -78,7 +78,7 @@
 
   #smodal { position: fixed; inset: 0; background: rgba(8,5,11,.82); display: none; align-items: center; justify-content: center; z-index: 55; padding: 24px; }
   #smodal.open { display: flex; }
-  #smodal .mbox { width: min(640px, 100%); max-height: 90vh; overflow: auto; padding: 22px; }
+  #smodal .mbox { width: min(520px, 100%); max-height: 90vh; overflow: auto; padding: 22px; }
   #smodal .shead { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
   #smodal .shead h3 { margin: 0; font-size: 1.05rem; flex: 1; display: flex; align-items: center; gap: 10px; }
   .hctl > .seg, .hctl > #settings-btn { box-sizing: border-box; height: 38px; min-height: 38px; max-height: 38px; margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
@@ -101,12 +101,22 @@
   .pctl button svg.i { width: 17px; height: 17px; display: block; }
   details.fold > summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
   details.fold > summary::-webkit-details-marker { display: none; }
-  .qs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; margin-top: 14px; }
-  @media (max-width: 640px) { .qs-grid { grid-template-columns: 1fr; } }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.875rem; }
-  .row select { width: auto; padding: 6px 10px; font-size: 0.8125rem; }
-  .row input.qtext.wide { width: 170px; }
-  .row input.qtext { width: 110px; padding: 6px 10px; font-size: 0.8125rem; }
+  .srow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
+  .srow > span:first-child { flex: 1 1 auto; }
+  .srow select { width: auto; padding: 7px 10px; font-size: 0.875rem; }
+  .srow input.qtext { width: 100px; padding: 7px 10px; font-size: 0.875rem; }
+  .srow .kstat { margin: 0; }
+  .srow .krow, .srow .qnote { flex: 1 1 100%; }
+  .srow .krow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .srow .krow input { flex: 1; min-width: 180px; }
+  .srow .qnote { font-size: .78rem; color: var(--muted); }
+  .srow [hidden] { display: none; }
+  .srow .chips button { min-width: 40px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--field); color: var(--muted); font-size: .8125rem; font-weight: 600; justify-content: center; }
+  .srow .chips button.on { background: var(--grad); border-color: transparent; color: #fff; }
+  #smore { margin-top: 14px; }
+  #smore > summary { padding: 6px 0; }
+  #smore .chev { display: inline-block; transition: transform .15s; }
+  #smore[open] .chev { transform: rotate(90deg); }
   .switch { position: relative; width: 38px; height: 22px; flex: none; }
   .switch input { opacity: 0; width: 0; height: 0; }
   .switch span { position: absolute; inset: 0; background: #382e44; border-radius: 22px; transition: .15s; cursor: pointer; }
@@ -380,7 +390,7 @@
   .ov .pbtn { padding: 2px 10px; }
   .ov .ot { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
   .tfoot { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 -14px -14px; padding: 12px 14px; border-top: 1px solid var(--line); background: rgba(27,20,32,.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 0 0 16px 16px; }
-  .tfoot .linkbtn { background: transparent; color: var(--muted); font-size: 0.78125rem; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
+  .srow .linkbtn, .tfoot .linkbtn { background: transparent; color: var(--muted); font-size: 0.78125rem; text-decoration: underline; text-underline-offset: 3px; padding: 6px 4px; }
   .tfoot .linkbtn:hover:not(:disabled) { color: var(--coral); }
   .tfoot .linkbtn:disabled { opacity: .45; cursor: not-allowed; }
   .tfoot .sp { flex: 1; }
@@ -399,8 +409,6 @@
   .proj small { color: var(--muted); font-size: .75rem; }
   .proj button { flex: none; padding: 6px 14px; font-size: .8rem; }
   .ks-bar .ghost { font-size: .78rem; padding: 4px 12px; }
-  .row .qnote { flex-basis: 100%; font-size: .72rem; color: var(--muted); margin-top: -4px; }
-  .row.wrapn { flex-wrap: wrap; }
   .pthumbs button.sel { border-color: var(--coral); box-shadow: 0 0 0 3px var(--glow); }
   .pthumbs .zoom { position: absolute; right: 6px; top: 6px; background: rgba(0,0,0,.65); color: #fff; border-radius: 6px; padding: 1px 7px; font-size: .75rem; cursor: zoom-in; }
   .pthumbs .zoom:hover { background: var(--coral); }
@@ -757,39 +765,44 @@
 <div id="smodal" aria-hidden="true">
   <div class="mbox">
     <div class="shead"><h3><span data-i="settings_btn"></span> <span class="saved" id="saved" data-i="saved"></span></h3><button class="ghost" id="sclose" data-i="close"></button></div>
-    <div class="qs-grid" id="qs"></div>
-      <div class="keybox">
-        <div class="klabel"><label class="f" for="broll-dir" data-i="sb_lbl"></label></div>
+    <div class="srow" id="key-row">
+      <span data-i="key_lbl"></span>
+      <span class="kstat" id="key-stat"></span>
+      <button type="button" class="linkbtn" id="key-change" data-i="key_change"></button>
+      <div class="krow" id="key-edit">
+        <input type="password" id="apikey" autocomplete="off" spellcheck="false" data-i-ph="key_ph" data-i-aria="key_lbl">
+        <button class="secondary" id="key-save" data-i="key_save"></button>
+        <button type="button" class="linkbtn" id="key-info" data-i="key_badge_t"></button>
+      </div>
+    </div>
+    <div id="qs"></div>
+    <details class="fold" id="smore">
+      <summary><span class="chev" aria-hidden="true">›</span><span data-i="more_set"></span></summary>
+      <div id="qs-more"></div>
+      <div class="srow" id="mkeybox" style="display:none">
+        <span data-i="mkey_lbl"></span><span class="kstat" id="mkey-stat"></span>
         <div class="krow">
-          <input type="text" id="broll-dir" autocomplete="off" spellcheck="false" data-i-ph="sb_ph">
+          <input type="password" id="mapikey" autocomplete="off" spellcheck="false" data-i-ph="mkey_ph" data-i-aria="mkey_lbl">
+          <button class="secondary" id="mkey-save" data-i="key_save"></button>
+        </div>
+      </div>
+      <div class="srow">
+        <span data-i="sb_lbl"></span>
+        <div class="krow">
+          <input type="text" id="broll-dir" autocomplete="off" spellcheck="false" data-i-ph="sb_ph" data-i-aria="sb_lbl">
           <button class="secondary" id="broll-pick" data-i="pick_btn" data-i-title="pick_t"></button>
         </div>
-        <div class="kstat" data-i="sb_note"></div>
+        <div class="qnote" data-i="sb_note"></div>
       </div>
-      <div class="keybox">
-        <div class="klabel"><label class="f" for="apikey" data-i="key_lbl"></label><button type="button" class="kbadge" id="key-info" data-i="key_badge" data-i-title="key_badge_t"></button></div>
-        <div class="krow">
-          <input type="password" id="apikey" autocomplete="off" spellcheck="false" data-i-ph="key_ph">
-          <button class="secondary" id="key-save" data-i="key_save"></button>
-        </div>
-        <div class="kstat" id="key-stat"></div>
-      </div>
-      <div class="keybox">
-        <div class="klabel"><label class="f" data-i="cache_lbl"></label></div>
+      <div class="srow">
+        <span data-i="cache_lbl"></span>
         <div class="krow">
           <button class="secondary" id="cache-proxies"></button>
           <button class="secondary" id="cache-archive"></button>
         </div>
-        <div class="kstat" data-i="cache_hint"></div>
+        <div class="qnote" data-i="cache_hint"></div>
       </div>
-      <div class="keybox" id="mkeybox" style="display:none">
-        <div class="klabel"><label class="f" for="mapikey" data-i="mkey_lbl"></label><button type="button" class="kbadge" id="mkey-info" data-i="key_badge" data-i-title="key_badge_t"></button></div>
-        <div class="krow">
-          <input type="password" id="mapikey" autocomplete="off" spellcheck="false" data-i-ph="mkey_ph">
-          <button class="secondary" id="mkey-save" data-i="key_save"></button>
-        </div>
-        <div class="kstat" id="mkey-stat"></div>
-      </div>
+    </details>
   </div>
 </div>
 <div id="kmodal" aria-hidden="true">
@@ -876,10 +889,10 @@ const L = {
   settings_btn: ["⚙️ Ayarlar", "⚙️ Settings"], settings_t: ["Ayarlar", "Settings"],
   key_dot_t: ["Gemini API anahtarı henüz yok — buraya yapıştır", "No Gemini API key yet — paste it here"],
   quick: ["Hızlı Ayarlar", "Quick Settings"], saved: ["kaydedildi", "saved"],
-  key_lbl: ["Gemini API Key", "Gemini API Key"], key_ph: ["AIza… (yapıştır)", "AIza… (paste here)"], key_save: ["Anahtarı Kaydet", "Save Key"],
-  key_set: ["✓ Kayıtlı: {0} (.env)", "✓ Saved: {0} (.env)"], key_none: ["Henüz anahtar yok — yapıştırıp kaydet. Dosya düzenlemene gerek yok.", "No key yet — paste it and save. No file editing needed."],
+  key_lbl: ["Gemini anahtarı", "Gemini API key"], key_ph: ["AIza… (yapıştır)", "AIza… (paste here)"], key_save: ["Anahtarı Kaydet", "Save Key"],
+  key_set: ["✓ Kayıtlı {0}", "✓ Saved {0}"], key_none: ["Henüz anahtar yok — yapıştırıp kaydet. Dosya düzenlemene gerek yok.", "No key yet — paste it and save. No file editing needed."],
   key_saved_toast: ["API anahtarı kaydedildi", "API key saved"], key_empty: ["Önce anahtarı yapıştır", "Paste the key first"], key_fail: ["Anahtar kaydedilemedi: ", "Could not save key: "],
-  key_badge: ["🔒 Yerel & Güvenli", "🔒 Local & Private"], key_badge_t: ["Anahtarın nasıl saklandığını göster", "Show how your key is stored"],
+  key_badge_t: ["Anahtarın nasıl saklandığını göster", "Show how your key is stored"],
   mkey_lbl: ["Müzik API Key (Jamendo Client ID)", "Music API Key (Jamendo Client ID)"], mkey_ph: ["Client ID (yapıştır)", "Client ID (paste here)"],
   mkey_none: ["Müzik kaynağı api/hybrid: anahtar yoksa yerel müzik kullanılır.", "Music source is api/hybrid: without a key, local music is used."],
   ki_title: ["🔒 API anahtarın güvende", "🔒 Your API key stays private"],
@@ -904,13 +917,18 @@ const L = {
   t_ov_min: ["Overlay zaten sahnenin başında", "Overlay is already at the scene start"], t_ov_max: ["Overlay zaten sahnenin sonunda", "Overlay is already at the scene end"],
   mv_busy: ["Render sürerken sahne taşınamaz", "Can't move scenes while a job is running"],
   mv_nosc: ["Şu an oynayan sahne bulunamadı", "No current scene found"],
-  q_draft: ["Draft modu", "Draft mode"], q_master: ["Ses mastering", "Audio mastering"],
-  q_mds: ["Konuşmada müzik", "Music during speech"], q_msrc: ["Müzik kaynağı", "Music source"],
+  q_draft: ["Hızlı önizleme (düşük kalite)", "Quick preview (lower quality)"], q_master: ["Sesi yayına uygun ayarla", "Level the sound for publishing"],
+  q_mds: ["Konuşurken müzik", "Music while talking"], q_off: ["Kapalı", "Off"], q_duck: ["Kısık çalsın", "Play quietly"],
+  q_msrc: ["Müzik nereden", "Where music comes from"], ms_local: ["Kendi klasörüm", "My folder"], ms_api: ["Jamendo", "Jamendo"], ms_hybrid: ["İkisi de", "Both"],
+  q_cur: ["Fiyatların karşılığı", "Show prices also in"], q_cur_n: ["Videoda fiyat söyleyince İnce ayar'da böyle bir etiket önerilir: 250 baht (376 TL). Kur internetten kendiliğinden gelir.", "When a price is spoken, fine-tune suggests a tag like: 250 baht (376 TL). The rate comes from the internet by itself."],
+  cur_ok: ["Kaydedildi. Güncel kurlar alındı ({0}).", "Saved. Rates are up to date ({0})."], cur_old: ["Kaydedildi. İnternete ulaşılamadı, {0} tarihli kurlar kullanılıyor.", "Saved. No connection, using the rates of {0}."],
+  cur_off: ["Fiyatlarda karşılık gösterilmeyecek.", "Prices are shown without a conversion."], cur_fail: ["Seçimin kaydedildi ama kurlar gelmedi: ", "Your choice is saved, but the rates are missing: "],
+  more_set: ["Diğer ayarlar", "More settings"], key_change: ["Değiştir", "Change"],
   vi_lbl: ["Görüntülere kim baksın", "Who looks at the footage"],
   vi_gemini: ["Gemini", "Gemini"],
   vi_local: ["Bu bilgisayar (yerel AI)", "This computer (local AI)"],
-  vi_note: ["Yerel AI: konuşmalı videolarda görüntü Gemini'ye gitmez, kotadan yemez. Daha yavaştır, bilgisayar ısınır. Kurguyu ve kapağı yine Gemini yapar; müzik videosunda görüntülere de o bakar. Yerel AI plaka ve çocuk uyarılarını kaçırabilir, yayınlamadan önce kendin bak.",
-    "Local AI: for talking videos no footage goes to Gemini and no quota is used. It is slower and the computer gets warm. Gemini still makes the edit and the thumbnail, and looks at the footage of music videos. The local AI can miss number plates and children: check before you publish."],
+  vi_note: ["Kota yemez ama yavaştır. Plaka ve çocuk uyarılarını kaçırabilir, yayınlamadan önce kendin bak. Kurguyu, kapağı ve müzik videosunu yine Gemini yapar.",
+    "Uses no quota but is slow. It can miss number plates and children: check before you publish. Gemini still makes the edit, the thumbnail and music videos."],
   vi_check: ["Yerel AI kontrol ediliyor…", "Checking the local AI…"],
   vi_ready: ["Yerel AI hazır, yeni kliplere bu bilgisayar bakacak.", "The local AI is ready, this computer looks at new clips."],
   vi_gem_ok: ["Yeni kliplere Gemini bakacak.", "Gemini looks at new clips."],
@@ -1060,13 +1078,7 @@ const L = {
   tm_ai: ["AI Kapak Tasarımı (Gemini)", "AI Thumbnail Design (Gemini)"],
   tm_local: ["Hızlı Yerel Kapak (0 Token)", "Fast Local Thumbnail (0 Tokens)"],
   tm_raw: ["Sadece Ham Kare", "Raw Frame Only"],
-  q_fill: ["Dolgu kelimesi sayacı", "Filler word counter"],
-  q_fill_note: ["Her söyleyişte köşede küçük bir sayaç çıkar, sonda toplamı yazar. “Bir şey”, “her şey” sayılmaz. Açıp kapatınca videoyu yeniden oluştur.",
-                "A small counter pops up in the corner each time, the total shows at the end. Render the video again after switching it."],
-  q_rates: ["Fiyat etiketi için kurlar", "Exchange rates for price tags"], q_rates_bad: ["Kuru şöyle yaz: baht 1,3", "Write a rate like this: baht 1,3"],
-  q_rates_n: ["Videoda bir fiyat söyleyince etiketin yanına TL ve dolar karşılığı da yazılsın istersen, güncel kurları buraya yaz. Örnek: baht 1,3 dolar 42 (yani 1 baht 1,3 TL, 1 dolar 42 TL). Etiket şöyle çıkar: 250 baht (325 TL · 7,7 $). Boş bırakırsan yalnızca söylenen fiyat yazar.", "If you want a spoken price tag to show lira and dollars too, type today's rates here. Example: baht 1,3 dolar 42 (1 baht is 1.3 lira, 1 dollar is 42 lira). The tag then reads: 250 baht (325 TL · 7,7 $). Leave it empty to show only the spoken price."],
-  q_rates_ok: ["Kur kaydedildi. İnce ayarda fiyat önerileri artık TL (ve yazdıysan dolar) karşılığıyla gelir.", "Rate saved. Price suggestions in fine-tune now show lira (and dollars, if given) too."],
-  q_rates_off: ["Kur silindi. Fiyat etiketinde TL ve dolar yazmaz.", "Rate cleared. Price tags show no lira or dollars."],
+  q_fill: ["Kelime sayacı", "Word counter"], q_fill_note: ["Bu kelimeyi her söyleyişinde köşede sayaç çıkar. Değişince videoyu yeniden oluştur.", "A counter pops up each time you say this word. Render the video again after a change."],
   q_fillw: ["Sayılacak kelime", "Word to count"],
   q_fillw_empty: ["Tek bir kelime yaz, ör. şey", "Type one word, e.g. um"],
   tm_note: ["Kota/anahtar yoksa otomatik Yerel moda düşer.", "Falls back to Local if quota/key is unavailable."],
@@ -1297,18 +1309,27 @@ $("tlen").addEventListener("change", async () => {
 renderTlen();
 
 // ---- quick settings -----------------------------------------------------
+// `more: true` = under "More settings". Keep the open part this short; a note is one sentence.
 const QUICK = [
-  { path: "renderer.draft_mode", label: "q_draft", type: "bool" },
-  { path: "audio.mastering_enabled", label: "q_master", type: "bool" },
-  { path: "audio.music_during_speech", label: "q_mds", type: "choice", options: ["off", "duck"] },
-  { path: "audio.music_source", label: "q_msrc", type: "choice", options: ["api", "local", "hybrid"] },
-  { path: "filler_counter.enabled", label: "q_fill", type: "bool", note: "q_fill_note" },
-  { path: "filler_counter.word", label: "q_fillw", type: "text", def: "şey" },
-  { path: "visuals.lira_rates", label: "q_rates", type: "text", ph: "baht 1,3 dolar 42", note: "q_rates_n", empty: true, wide: true },
-  { path: "publish_kit.thumbnail_mode", label: "tm_lbl", type: "choice", def: "ai_design", note: "tm_note",
+  { path: "filler_counter.enabled", label: "q_fill", type: "bool", note: "q_fill_note", noteIf: v => v,
+    word: { path: "filler_counter.word", def: "şey" } },
+  { path: "visuals.price_currencies", label: "q_cur", type: "chips", note: "q_cur_n", noteIf: v => v.length,
+    options: [["TRY", "TL"], ["USD", "$"], ["EUR", "€"], ["GBP", "£"], ["THB", "฿"]] },
+  { path: "audio.music_during_speech", label: "q_mds", type: "choice", options: [["off", "q_off"], ["duck", "q_duck"]] },
+  { path: "audio.music_source", label: "q_msrc", type: "choice", more: true, options: [["local", "ms_local"], ["api", "ms_api"], ["hybrid", "ms_hybrid"]] },
+  { path: "audio.mastering_enabled", label: "q_master", type: "bool", more: true },
+  { path: "renderer.draft_mode", label: "q_draft", type: "bool", more: true },
+  { path: "publish_kit.thumbnail_mode", label: "tm_lbl", type: "choice", def: "ai_design", more: true,
     options: [["ai_design", "tm_ai"], ["local_styled", "tm_local"], ["raw", "tm_raw"]] },
-  { path: "ai.vision", label: "vi_lbl", type: "choice", def: "gemini", note: "vi_note", options: [["gemini", "vi_gemini"], ["local", "vi_local"]] },
+  { path: "ai.vision", label: "vi_lbl", type: "choice", def: "gemini", more: true, note: "vi_note", noteIf: v => v === "local",
+    options: [["gemini", "vi_gemini"], ["local", "vi_local"]] },
 ];
+async function fetchRates() {
+  try {
+    const r = await post("/api/rates", {});
+    toast(t(r.old ? "cur_old" : "cur_ok", r.date), r.old ? "info" : true);
+  } catch (e) { toast(t("cur_fail") + ((e && e.message) || e), false, { ms: 10000 }); }
+}
 // the choice is saved either way; what is still missing on this computer is said at once
 async function checkLocalAI() {
   toast(t("vi_check"), "info");
@@ -1328,41 +1349,68 @@ async function loadSettings() {
   const dm = getPath(s, "renderer.draft_mode"); draftMode = dm == null ? true : !!dm; applyState();
   memeCap = Number(getPath(s, "renderer.meme_max_sec")) || 3; imageMemeSec = Number(getPath(s, "renderer.image_meme_sec")) || 2.5;
   targetLength = getPath(s, "ai_director.target_length") || "short"; renderTlen();
-  $("qs").innerHTML = "";
+  $("qs").innerHTML = $("qs-more").innerHTML = "";
   for (const q of QUICK) {
     let val = getPath(s, q.path);
     if (val == null && q.def) val = q.def;
+    if (q.type === "chips") {   // rates typed in an older version: lira, and dollars if they were given
+      const old = String(getPath(s, "visuals.lira_rates") || "");
+      if (!Array.isArray(val)) val = old.trim() ? (/dolar|\$/i.test(old) ? ["TRY", "USD"] : ["TRY"]) : [];
+    }
     if (q.path === "publish_kit.thumbnail_mode") thumbMode = val;
     const row = document.createElement("div");
-    row.className = "row" + (q.note ? " wrapn" : "");
+    row.className = "srow";
     let ctl;
     if (q.type === "bool") {
-      ctl = `<label class="switch"><input type="checkbox" ${val ? "checked" : ""}><span></span></label>`;
-    } else if (q.type === "text") {
-      ctl = `<input type="text" class="qtext${q.wide ? " wide" : ""}" maxlength="${q.wide ? 60 : 30}" spellcheck="false" placeholder="${esc(q.ph || "")}" value="${esc(val || "")}">`;
+      ctl = `<label class="switch"><input type="checkbox" aria-label="${esc(t(q.label))}" ${val ? "checked" : ""}><span></span></label>`;
+    } else if (q.type === "chips") {
+      ctl = `<div class="chips" role="group" aria-label="${esc(t(q.label))}">${q.options.map(([o, lb]) =>
+        `<button type="button" data-v="${o}">${esc(lb)}</button>`).join("")}</div>`;
     } else {
-      const norm = q.options.map(o => Array.isArray(o) ? o : [o, null]);
+      const norm = q.options.slice();
       if (val != null && !norm.some(o => o[0] === val)) norm.unshift([val, null]);
-      ctl = `<select>${norm.map(([o, lk]) => `<option value="${esc(o)}" ${o === val ? "selected" : ""}>${esc(lk ? t(lk) : o)}</option>`).join("")}</select>`;
+      ctl = `<select aria-label="${esc(t(q.label))}">${norm.map(([o, lk]) => `<option value="${esc(o)}" ${o === val ? "selected" : ""}>${esc(lk ? t(lk) : o)}</option>`).join("")}</select>`;
     }
-    row.innerHTML = `<span>${t(q.label)}</span>${ctl}${q.note ? `<div class="qnote">${esc(t(q.note))}</div>` : ""}`;
-    const input = row.querySelector("input, select");
-    input.addEventListener("change", async () => {
-      const v = q.type === "bool" ? input.checked : input.value.trim();
-      if (q.path === "visuals.lira_rates" && v && !/\p{L}[\s:=]*\d|\d\s*\p{L}/u.test(v)) { toast(t("q_rates_bad")); input.value = val || ""; return; }
-      else if (q.type === "text" && !q.empty && (!v || /\s/.test(v))) { toast(t("q_fillw_empty")); input.value = q.def || ""; return; }
+    const word = q.word ? `<input type="text" class="qtext" maxlength="30" spellcheck="false" aria-label="${esc(t("q_fillw"))}" title="${esc(t("q_fillw"))}" value="${esc(getPath(s, q.word.path) || q.word.def)}">` : "";
+    row.innerHTML = `<span>${esc(t(q.label))}</span>${word}${ctl}${q.note ? `<div class="qnote">${esc(t(q.note))}</div>` : ""}`;
+    const note = row.querySelector(".qnote"), wordIn = row.querySelector(".qtext");
+    const show = () => {
+      if (note) note.hidden = !!q.noteIf && !q.noteIf(val);
+      if (wordIn) wordIn.hidden = !val;
+      row.querySelectorAll(".chips button").forEach(b => { const on = val.includes(b.dataset.v); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    };
+    const save = async (path, v) => {
       try {
-        await post("/api/settings", nest(q.path, v));
-        if (q.path === "renderer.draft_mode") { draftMode = !!v; applyState(); }
-        if (q.path === "audio.music_source") { musicSource = v; updateMusicKeyBox(); }
-        if (q.path === "publish_kit.thumbnail_mode") { thumbMode = v; dsgMode = null; if (pubTab === "kit") renderKit(); }
+        await post("/api/settings", nest(path, v));
         const sv = $("saved"); sv.classList.add("on"); setTimeout(() => sv.classList.remove("on"), 1200);
-        if (q.type === "text") val = v;
-        if (q.path === "ai.vision") { if (v === "local") checkLocalAI(); else toast(t("vi_gem_ok"), true); }
-        if (q.path === "visuals.lira_rates") toast(t(v ? "q_rates_ok" : "q_rates_off"), true);
-      } catch (e) { toast(t("set_fail") + e.message); loadSettings(); }
-    });
-    $("qs").appendChild(row);
+        return true;
+      } catch (e) { toast(t("set_fail") + e.message); loadSettings(); return false; }
+    };
+    const changed = async (v) => {
+      val = v; show();
+      if (!await save(q.path, v)) return;
+      if (q.path === "renderer.draft_mode") { draftMode = !!v; applyState(); }
+      if (q.path === "audio.music_source") { musicSource = v; updateMusicKeyBox(); }
+      if (q.path === "publish_kit.thumbnail_mode") { thumbMode = v; dsgMode = null; if (pubTab === "kit") renderKit(); }
+      if (q.path === "ai.vision") { if (v === "local") checkLocalAI(); else toast(t("vi_gem_ok"), true); }
+      if (q.type === "chips") { if (v.length) fetchRates(); else toast(t("cur_off"), true); }
+    };
+    show();
+    if (q.type === "chips") row.querySelectorAll(".chips button").forEach(b => b.addEventListener("click", () =>
+      changed(val.includes(b.dataset.v) ? val.filter(c => c !== b.dataset.v) : [...val, b.dataset.v])));
+    else {
+      const input = row.querySelector(".switch input, select");
+      input.addEventListener("change", () => changed(q.type === "bool" ? input.checked : input.value));
+    }
+    if (wordIn) {
+      let last = wordIn.value;
+      wordIn.addEventListener("change", async () => {
+        const v = wordIn.value.trim();
+        if (!v || /\s/.test(v)) { toast(t("q_fillw_empty")); wordIn.value = last; return; }
+        if (await save(q.word.path, v)) last = v;
+      });
+    }
+    $(q.more ? "qs-more" : "qs").appendChild(row);
   }
 }
 
@@ -1402,7 +1450,8 @@ function renderKeyStatus() {
   dot.classList.toggle("on", noKey);
   $("settings-btn").title = noKey ? t("key_dot_t") : t("settings_t");
   const el = $("key-stat");
-  if (!keyInfo) { el.textContent = ""; return; }
+  if (!keyInfo) { el.textContent = ""; $("key-change").hidden = true; $("key-edit").hidden = false; return; }
+  $("key-change").hidden = !keyInfo.set; $("key-edit").hidden = keyInfo.set;
   el.className = "kstat" + (keyInfo.set ? " ok" : "");
   el.textContent = keyInfo.set ? t("key_set", keyInfo.masked) : t("key_none");
   const m = keyInfo.music, me = $("mkey-stat");
@@ -1411,7 +1460,7 @@ function renderKeyStatus() {
 const openKeyInfo = () => { $("kmodal").classList.add("open"); };
 const closeKeyInfo = () => { $("kmodal").classList.remove("open"); };
 $("key-info").addEventListener("click", openKeyInfo);
-$("mkey-info").addEventListener("click", openKeyInfo);
+$("key-change").addEventListener("click", () => { $("key-change").hidden = true; $("key-edit").hidden = false; $("apikey").focus(); });
 $("kclose").addEventListener("click", closeKeyInfo);
 $("kmodal").addEventListener("click", (e) => { if (e.target === $("kmodal")) closeKeyInfo(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("kmodal").classList.contains("open")) { e.stopImmediatePropagation(); closeKeyInfo(); } });

@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ui_server  # noqa: E402
+from blocks import currency  # noqa: E402
 
 client = TestClient(ui_server.app)
 
@@ -101,34 +102,43 @@ def test_a_spoken_price_is_offered(plan):
     assert client.get("/api/scene-context/0/0").json()["price"] == "250 baht"
 
 
-@pytest.mark.parametrize("price, rates, want", [
-    ("250 baht", "baht 1,3", "250 baht (325 TL)"), ("250 baht", "1,3 baht 42 dolar", "250 baht (325 TL · 7,7 $)"),
-    ("250 baht", "1 baht = 1,3 TL", "250 baht (325 TL)"), ("250 baht", "1 baht 1,3 1 dolar 42", "250 baht (325 TL · 7,7 $)"),
-    ("10 dolar", "1 baht = 1,3 TL, 1 dolar = 42 TL", "10 dolar (420 TL)"),
-    ("250 baht", "1 baht 42 dolar", "250 baht (250 TL · 6 $)"), ("2 dolar", "1 baht 42 dolar", "2 dolar (84 TL)"),
-    ("250 baht", "baht 1 ,3", "250 baht (325 TL)"), ("2 avro", "avro 49", "2 avro (98 TL)"), ("2 euro", "avro: 49", "2 euro (98 TL)"),
-    ("1.200 baht", "dolar=42, baht=1.3", "1.200 baht (1.560 TL · 37 $)"),
-    ("2 bin 500 baht", "baht: 1,3", "2 bin 500 baht (3.250 TL)"),
-    ("$20", "dolar 42,5", "$20 (850 TL)"),
-    ("1,5 avro", "euro 49", "1,5 avro (74 TL)"),
-    ("3 milyon dong", "dong 0,0016", "3 milyon dong (4.800 TL)"),
-    ("2 baht", "baht 1,3", "2 baht (2,6 TL)"),
-    ("250 lira", "baht 1,3", "250 lira"), ("250 lira", "baht 1,3 dolar 42", "250 lira (6 $)"),
-    ("2 baht", "baht 1,3 dolar 42", "2 baht (2,6 TL · 0,06 $)"),
-    ("250 baht", "dolar 42", "250 baht"),
-    ("250 baht", "", "250 baht"),
-    ("250 baht", "baht yaz", "250 baht"),
-    ("", "baht 1,3", ""),
-])
-def test_price_in_lira(price, rates, want):
-    assert ui_server._with_lira(price, rates) == want
+USD = {"USD": 1.0, "TRY": 42.0, "THB": 42 / 1.3, "EUR": 42 / 49, "GBP": 0.75, "VND": 26250.0}
 
 
-def test_offered_price_uses_the_rate_in_the_settings(plan, tmp_path, monkeypatch):
+@pytest.mark.parametrize("price, to, want", [
+    ("250 baht", ["TRY"], "250 baht (325 TL)"), ("250 baht", ["TRY", "USD"], "250 baht (325 TL · 7,7 $)"),
+    ("250 baht", ["EUR"], "250 baht (6,6 €)"), ("250 baht", [], "250 baht"), ("250 baht", ["THB"], "250 baht"),
+    ("10 dolar", ["TRY", "USD"], "10 dolar (420 TL)"), ("2 avro", ["TRY"], "2 avro (98 TL)"), ("$20", ["TRY"], "$20 (840 TL)"),
+    ("1.200 baht", ["TRY", "USD"], "1.200 baht (1.560 TL · 37 $)"), ("2 bin 500 baht", ["TRY"], "2 bin 500 baht (3.250 TL)"),
+    ("1,5 avro", ["TRY"], "1,5 avro (74 TL)"), ("3 milyon dong", ["TRY"], "3 milyon dong (4.800 TL)"),
+    ("250 lira", ["TRY", "USD"], "250 lira (6 $)"), ("2 baht", ["TRY", "USD"], "2 baht (2,6 TL · 0,06 $)"),
+    ("50 rupi", ["TRY"], "50 rupi"), ("1.200.50 baht", ["TRY"], "1.200.50 baht"), ("", ["TRY"], "")])
+def test_price_in_the_chosen_currencies(price, to, want):
+    assert currency.convert(price, to, USD) == want
+
+
+def test_offered_price_uses_the_ticked_currencies(plan, tmp_path, monkeypatch):
     monkeypatch.setattr(ui_server, "SETTINGS_FILE", tmp_path / "settings.json")
-    (tmp_path / "settings.json").write_text('{"visuals": {"lira_rates": "baht 1,3"}}', encoding="utf-8")
-    assert client.get("/api/edit-plan").json()["chapters"][0]["scenes"][0]["price"] == "250 baht (325 TL)"
-    assert client.get("/api/scene-context/0/0").json()["price"] == "250 baht (325 TL)"
+    monkeypatch.setattr(currency, "known", lambda ws: USD)
+    for visuals, want in (({"price_currencies": ["TRY"]}, "250 baht (325 TL)"), ({"price_currencies": []}, "250 baht"),
+                          ({"lira_rates": "baht 1,3 dolar 42"}, "250 baht (325 TL · 7,7 $)"), ({}, "250 baht")):
+        (tmp_path / "settings.json").write_text(json.dumps({"visuals": visuals}), encoding="utf-8")
+        assert client.get("/api/edit-plan").json()["chapters"][0]["scenes"][0]["price"] == want
+
+
+def test_rates_are_kept_for_a_day_without_internet(tmp_path, monkeypatch):
+    monkeypatch.setattr(ui_server, "WORKSPACE", tmp_path)
+
+    def offline():
+        raise OSError("offline")
+    monkeypatch.setattr(currency, "_get", offline)
+    r = client.post("/api/rates")
+    assert r.status_code == 502 and " / " in r.json()["detail"]
+    monkeypatch.setattr(currency, "_get", lambda: [{"date": "2026-12-22", "quote": k, "rate": v} for k, v in USD.items()])
+    assert client.post("/api/rates").json() == {"date": "2026-12-22", "old": False}
+    monkeypatch.setattr(currency, "_get", offline)
+    assert client.post("/api/rates").json()["old"] is True
+    assert currency.known(tmp_path)["TRY"] == 42
 
 
 @pytest.mark.parametrize("said, price", [

@@ -33,6 +33,7 @@ Talk to the owner in Turkish. Code, comments and commit messages follow what the
 | `blocks/renderer.py` | FFmpeg render and chapter cache |
 | `blocks/color.py` | colour tags and the HDR to SDR conversion, for proxies, renders and thumbnails |
 | `blocks/publish_kit.py`, `blocks/reels_maker.py`, `blocks/meme_library.py` | YouTube kit, Reels, memes |
+| `blocks/currency.py` | spoken prices in the currencies ticked in Settings; day rates in `workspace/rates.json` |
 | `providers/gemini_provider.py` | the main AI provider: plans, notes, tags |
 | `providers/local_provider.py` | optional (`ai.vision = "local"`): Ollama tags clips and fills `visual_notes.json`; never falls back to Gemini |
 | `tests/` | pytest; needs no FFmpeg and no network |
